@@ -7,6 +7,7 @@ import {
 } from '../js/lib/gym.js';
 
 const T0 = new Date('2026-12-06T17:00:00Z');
+const pick = ({ count, avgMinutes }) => ({ count, avgMinutes });
 const min = m => m * 60e3;
 
 test('timer survives a long close: elapsed is computed from startedAt and it is overdue', () => {
@@ -83,7 +84,7 @@ test('monthStats averages durations in the month', () => {
   s = addManualSession(s, { splitId: 's1', start: '2026-12-01T17:00:00Z', end: '2026-12-01T18:00:00Z', note: '' });
   s = addManualSession(s, { splitId: 's3', start: '2026-12-03T17:00:00Z', end: '2026-12-03T18:30:00Z', note: 'legs' });
   s = addManualSession(s, { splitId: 's3', start: '2026-11-03T17:00:00Z', end: '2026-11-03T18:30:00Z', note: '' });
-  assert.deepEqual(monthStats(s.sessions, 2026, 11), { count: 2, avgMinutes: 75 });
+  assert.deepEqual(pick(monthStats(s.sessions, 2026, 11)), { count: 2, avgMinutes: 75 });
   assert.equal(s.sessions[1].splitName, 'Legs');
 });
 
@@ -110,6 +111,6 @@ test('rangeStats covers several months, crossing a year', () => {
   s = addManualSession(s, { splitId: 's1', start: new Date(2026, 11, 3, 18).toISOString(), end: new Date(2026, 11, 3, 20).toISOString(), note: '' });
   s = addManualSession(s, { splitId: 's1', start: new Date(2027, 0, 5, 18).toISOString(), end: new Date(2027, 0, 5, 19).toISOString(), note: '' });
   s = addManualSession(s, { splitId: 's1', start: new Date(2027, 1, 5, 18).toISOString(), end: new Date(2027, 1, 5, 19).toISOString(), note: '' });
-  assert.deepEqual(rangeStats(s.sessions, 2026, 10, 3), { count: 3, avgMinutes: 80 });
+  assert.deepEqual(pick(rangeStats(s.sessions, 2026, 10, 3)), { count: 3, avgMinutes: 80 });
   assert.deepEqual(rangeStats(s.sessions, 2026, 11, 1), monthStats(s.sessions, 2026, 11));
 });

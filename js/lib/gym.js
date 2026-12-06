@@ -61,26 +61,26 @@ export function rangeStats(sessions, year, month, months = 1) {
   const from = new Date(year, month, 1), to = new Date(year, month + months, 1);
   const inRange = sessions.filter(s => { const d = new Date(s.start); return d >= from && d < to; });
   const total = inRange.reduce((t, s) => t + (+new Date(s.end) - +new Date(s.start)), 0);
-  return { count: inRange.length, avgMinutes: inRange.length ? Math.round(total / inRange.length / MIN) : 0 };
+  return { count: inRange.length, avgMinutes: inRange.length ? Math.round(total / inRange.length / MIN) : 0, totalMinutes: Math.round(total / MIN) };
 }
 
 export const monthStats = (sessions, year, month) => rangeStats(sessions, year, month, 1);
 
-export const shortcutUrl = minutes =>
-  `shortcuts://run-shortcut?name=Gym%20Timer&input=text&text=${encodeURIComponent(minutes)}`;
+export const shortcutUrl = (minutes, name = 'Gym Timer') =>
+  `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=text&text=${encodeURIComponent(minutes)}`;
 
 const icsDate = d => {
   const x = new Date(d);
   return `${x.getUTCFullYear()}${pad(x.getUTCMonth() + 1)}${pad(x.getUTCDate())}T${pad(x.getUTCHours())}${pad(x.getUTCMinutes())}${pad(x.getUTCSeconds())}Z`;
 };
 
-export function buildIcs(active, now = new Date()) {
+export function buildIcs(active, now = new Date(), summary = 'Stop gym timer') {
   const end = icsDate(active.expectedEnd);
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Daily//Gym//EN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${active.id}@daily`, `SEQUENCE:${active.seq}`, `DTSTAMP:${icsDate(now)}`,
-    `DTSTART:${end}`, `DTEND:${end}`, 'SUMMARY:Stop gym timer',
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Stop gym timer', 'TRIGGER:PT0M', 'END:VALARM',
+    `DTSTART:${end}`, `DTEND:${end}`, `SUMMARY:${summary}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${summary}`, 'TRIGGER:PT0M', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n') + '\r\n';
 }
@@ -96,6 +96,21 @@ export function moveSplit(state, id, delta) {
   if (i < 0 || j < 0 || j >= list.length) return state;
   [list[i], list[j]] = [list[j], list[i]];
   return { ...state, splits: list };
+}
+
+// Pieces of each session inside the week starting `monday` (local midnight): one piece per day it touches.
+// day 0 = Monday; startMin/endMin are minutes after that day's midnight.
+export function weekBlocks(sessions, monday) {
+  const out = [];
+  for (let d = 0; d < 7; d++) {
+    const dayStart = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + d);
+    const dayEnd = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + d + 1);
+    for (const s of sessions) {
+      const a = Math.max(+new Date(s.start), +dayStart), b = Math.min(+new Date(s.end), +dayEnd);
+      if (b > a) out.push({ session: s, day: d, startMin: (a - +dayStart) / MIN, endMin: (b - +dayStart) / MIN });
+    }
+  }
+  return out;
 }
 
 // Past sessions
