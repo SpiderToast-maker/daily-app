@@ -57,9 +57,19 @@ async function start() {
     if (b) navigate(b.dataset.tab);
   });
   // Re-render when the app comes back to the foreground (overdue check, current week, today).
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { state = loadState(); render(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    state = loadState(); render();
+    navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {}); // pick up a new version on resume
+  });
   render();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // Old versions served from cache: when a new worker takes over, reload once to show the new version.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+  }
 }
 
 start();

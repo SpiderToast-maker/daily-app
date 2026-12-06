@@ -1,5 +1,5 @@
 // App shell cache so the app opens offline. Bump CACHE when files change.
-const CACHE = 'daily-v6';
+const CACHE = 'daily-v7';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/lib/store.js', 'js/lib/gym.js', 'js/lib/ics.js', 'js/lib/courses.js',
@@ -16,10 +16,9 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  // Stale-while-revalidate: open instantly from cache, refresh the cache in the background.
-  e.respondWith(caches.open(CACHE).then(async cache => {
-    const hit = await cache.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request.url, { cache: 'no-cache' }).then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; }).catch(() => hit);
-    return hit || net;
-  }));
+  // Network first, so a new version shows on the next open; the cache is only for offline.
+  e.respondWith(caches.open(CACHE).then(cache =>
+    fetch(e.request.url, { cache: 'no-cache' })
+      .then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; })
+      .catch(async () => (await cache.match(e.request, { ignoreSearch: true })) || Response.error())));
 });
