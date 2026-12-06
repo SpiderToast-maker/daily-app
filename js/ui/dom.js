@@ -38,6 +38,7 @@ export function openSheet(title, content) {
 }
 
 export function toast(msg, ms = 2600) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
   const t = h('div.toast', {}, msg);
   document.body.append(t);
   setTimeout(() => t.remove(), ms);

@@ -1,12 +1,13 @@
 import { getState, update } from '../app.js';
 import {
-  startSession, extendSession, stopSession, setActiveNote, elapsedMs, isOverdue, sessionsByDay, monthStats,
+  startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats,
   shortcutUrl, buildIcs, localDayKey, updateSession, deleteSession, addManualSession,
 } from '../lib/gym.js';
 import { h, openSheet, toast, fmtTime, fmtDuration, fmtClock, fmtDay, toLocalInput, fromLocalInput } from './dom.js';
 import { splitsEditor } from './settings.js';
 
 const DURATIONS = [45, 60, 75, 90];
+let view = 'main';              // 'main' | 'calendar'
 let shownMonth = null;          // {y, m} of the history calendar
 let ticker = null;
 let overdueSheet = null;
@@ -15,10 +16,22 @@ let dismissedFor = null;        // expectedEnd value the user already answered f
 export function render(root) {
   clearInterval(ticker);
   const s = getState();
-  root.append(h('h1', {}, 'Gym'));
-  if (s.activeSession) renderRunning(root, s);
-  else root.append(h('button.btn.primary.block.big', { onclick: startFlow }, 'Start session'));
-  renderHistory(root, s);
+  if (view === 'calendar') { renderCalendar(root, s); return; }
+  const stage = h('div.gym-stage');
+  if (s.activeSession) renderRunning(stage, s);
+  else renderIdle(stage, s);
+  root.append(stage);
+}
+
+function renderIdle(stage, s) {
+  const now = new Date();
+  const stats = monthStats(s.sessions, now.getFullYear(), now.getMonth());
+  stage.append(
+    h('button.start', { onclick: startFlow }, 'Start'),
+    h('p.muted.small', {}, stats.count
+      ? `${stats.count} session${stats.count > 1 ? 's' : ''} this month · average ${fmtDuration(stats.avgMinutes * 60e3)}`
+      : 'No sessions this month yet'),
+    h('button.btn.pill', { onclick: () => { view = 'calendar'; update(x => x); } }, 'Calendar'));
 }
 
 // ---------- reminder ----------
@@ -35,30 +48,19 @@ function armReminder(active) {
   }
 }
 
-// ---------- start ----------
+// ---------- start: only ask how long ----------
 function startFlow() {
-  const s = getState();
-  const sheet = openSheet('Which day?', close => {
-    const box = h('div');
-    const pickSplit = sp => {
-      box.replaceChildren(
-        h('p.muted', {}, `${sp.name}. How long will you be there?`),
-        h('div.chips', {},
-          DURATIONS.map(m => h('button.chip', { onclick: () => go(m) }, `${m} min`)),
-          h('button.chip', { onclick: () => { const m = askMinutes('How many minutes?', 120); if (m) go(m); } }, 'Other…')));
-    };
+  openSheet('How long will you be there?', close => {
     const go = minutes => {
       close();
-      update(x => startSession(x, sp_.id, minutes, new Date()));
+      update(x => startSession(x, null, minutes, new Date()));
       dismissedFor = null;
       armReminder(getState().activeSession);
     };
-    let sp_ = null;
-    box.append(h('div.chips', {}, s.splits.map(sp => h('button.chip', { onclick: () => { sp_ = sp; pickSplit(sp); } }, sp.name))));
-    if (!s.splits.length) box.append(h('p.muted', {}, 'No split days yet. Add them in Settings.'));
-    return box;
+    return h('div.chips', {},
+      DURATIONS.map(m => h('button.chip', { onclick: () => go(m) }, `${m} min`)),
+      h('button.chip', { onclick: () => { const m = askMinutes('How many minutes?', 120); if (m) go(m); } }, 'Other…'));
   });
-  return sheet;
 }
 
 function askMinutes(question, dflt) {
@@ -68,10 +70,10 @@ function askMinutes(question, dflt) {
 }
 
 // ---------- running ----------
-function renderRunning(root, s) {
+function renderRunning(stage, s) {
   const a = s.activeSession;
   const clock = h('div.timer', {}, fmtClock(elapsedMs(a, new Date())));
-  const sub = h('p.muted', { style: { textAlign: 'center', margin: '0 0 12px' } });
+  const sub = h('p.muted.small');
   const paint = () => {
     const cur = getState().activeSession;
     if (!cur) return;
@@ -79,37 +81,58 @@ function renderRunning(root, s) {
     clock.textContent = fmtClock(elapsedMs(cur, now));
     const over = isOverdue(cur, now);
     clock.classList.toggle('over', over);
-    sub.textContent = `${cur.splitName} · started ${fmtTime(cur.startedAt)} · ${over ? 'expected end was' : 'expected end'} ${fmtTime(cur.expectedEnd)}`;
+    sub.textContent = `Started ${fmtTime(cur.startedAt)} · ${over ? 'expected end was' : 'expected end'} ${fmtTime(cur.expectedEnd)}`;
     if (over && !overdueSheet && dismissedFor !== cur.expectedEnd) showOverdue();
   };
-  root.append(h('div.card', {},
+  stage.append(
     clock, sub,
-    h('input', {
-      placeholder: 'Short description (optional), e.g. heavy bench, short on time',
-      value: a.note, maxLength: 120,
-      oninput: e => update(x => setActiveNote(x, e.target.value.trim()), { render: false }),
-    }),
-    h('div.row', { style: { marginTop: '10px' } },
-      h('button.btn.primary.grow', { onclick: () => showStop() }, 'Stop'),
-      h('button.btn.grow', { onclick: () => showExtend() }, 'More time')),
-    h('button.link', { onclick: () => armReminder(getState().activeSession) }, 'Set the reminder again')));
+    h('button.start.stop', { onclick: () => showStop() }, 'Stop'),
+    h('div.row', {},
+      h('button.btn.pill', { onclick: () => showExtend() }, 'More time'),
+      h('button.btn.pill', { onclick: () => armReminder(getState().activeSession) }, 'Reminder again')));
   paint();
   ticker = setInterval(paint, 1000);
 }
 
+// Stop saves the time right away, then asks what the workout was.
 function stopWith(mode) {
   update(x => stopSession(x, mode, new Date()));
   dismissedFor = null;
-  toast('Session saved');
+  askWorkout(getState().sessions.at(-1));
+}
+
+function askWorkout(sess) {
+  const s = getState();
+  let splitId = sess.splitId;
+  const note = h('input', { placeholder: 'Short description (optional)', maxLength: 120, value: sess.note || '' });
+  openSheet('What did you train?', close => {
+    const chips = h('div.chips', {}, s.splits.map(sp => h('button.chip', {
+      className: `chip${sp.id === splitId ? ' on' : ''}`,
+      onclick: e => { splitId = sp.id; for (const c of chips.children) c.classList.remove('on'); e.currentTarget.classList.add('on'); },
+    }, sp.name)));
+    return h('div', {},
+      h('p.muted.small', {}, `${fmtTime(sess.start)}–${fmtTime(sess.end)} · ${fmtDuration(+new Date(sess.end) - +new Date(sess.start))}`),
+      chips,
+      h('label', {}, 'Description'), note,
+      h('button.btn.primary.block', {
+        style: { marginTop: '16px' },
+        onclick: () => {
+          close();
+          update(x => updateSession(x, sess.id, { ...(splitId ? { splitId } : {}), note: note.value.trim() }));
+          toast('Session saved');
+        },
+      }, 'Save'));
+  });
+  setTimeout(() => note.blur(), 0);
 }
 
 function stopButtons(close) {
   const a = getState().activeSession;
-  const at = h('input', { type: 'time', value: fmtTime(a.expectedEnd), style: { width: 'auto' } });
+  const at = h('input', { type: 'time', value: fmtTime(isOverdue(a, new Date()) ? a.expectedEnd : new Date()), style: { width: 'auto' } });
   return [
     h('button.btn.primary.block', { onclick: () => { close(); stopWith('now'); } }, `Done, stop now (${fmtTime(new Date())})`),
     isOverdue(a, new Date()) ? h('button.btn.block', { onclick: () => { close(); stopWith('expected'); } }, `I left at ${fmtTime(a.expectedEnd)}`) : null,
-    h('div.row', {}, h('span.grow', {}, 'I left at'), at,
+    h('div.row', { style: { marginTop: '6px' } }, h('span.grow', {}, 'I left at'), at,
       h('button.btn', {
         onclick: () => {
           const [hh, mm] = at.value.split(':').map(Number);
@@ -153,8 +176,14 @@ function showOverdue() {
   obs.observe(document.body, { childList: true });
 }
 
-// ---------- history ----------
-function renderHistory(root, s) {
+// ---------- calendar ----------
+function renderCalendar(root, s) {
+  if (s.activeSession) { // keep the overdue check alive while browsing the calendar
+    ticker = setInterval(() => {
+      const cur = getState().activeSession;
+      if (cur && isOverdue(cur, new Date()) && !overdueSheet && dismissedFor !== cur.expectedEnd) showOverdue();
+    }, 1000);
+  }
   const now = new Date();
   if (!shownMonth) shownMonth = { y: now.getFullYear(), m: now.getMonth() };
   const { y, m } = shownMonth;
@@ -170,25 +199,26 @@ function renderHistory(root, s) {
   for (let i = 0; i < lead; i++) cells.push(h('div.day.empty'));
   for (let d = 1; d <= days; d++) {
     const key = localDayKey(new Date(y, m, d));
-    const list = byDay.get(key) || [];
-    cells.push(h('button.day', {
-      className: `day${list.length ? ' went' : ''}${key === todayKey ? ' today' : ''}`,
+    const went = byDay.has(key);
+    cells.push(h('button', {
+      className: `day${went ? ' went' : ''}${key === todayKey ? ' today' : ''}`,
       onclick: () => showDay(key),
-    }, String(d), list.length ? h('span.dot') : null, list.length ? h('span.tag', {}, list.map(x => x.splitName).join(' + ')) : null));
+      'aria-label': went ? `${d}: gym` : String(d),
+    }, String(d)));
   }
+  const go = (yy, mm) => { shownMonth = { y: yy, m: mm }; update(x => x); };
 
   root.append(
-    h('div.row.between', { style: { marginTop: '18px' } },
-      h('button.icon', { onclick: () => { shownMonth = m === 0 ? { y: y - 1, m: 11 } : { y, m: m - 1 }; rerender(); }, 'aria-label': 'Previous month' }, '‹'),
+    h('button.link', { onclick: () => { view = 'main'; update(x => x); } }, '‹ Gym'),
+    h('div.row.between', { style: { marginTop: '12px' } },
+      h('button.icon', { onclick: () => (m === 0 ? go(y - 1, 11) : go(y, m - 1)), 'aria-label': 'Previous month' }, '‹'),
       h('h2', {}, first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })),
-      h('button.icon', { onclick: () => { shownMonth = m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 }; rerender(); }, 'aria-label': 'Next month' }, '›')),
-    h('p.muted.small', { style: { textAlign: 'center', margin: '2px 0 8px' } },
+      h('button.icon', { onclick: () => (m === 11 ? go(y + 1, 0) : go(y, m + 1)), 'aria-label': 'Next month' }, '›')),
+    h('p.muted.small', { style: { textAlign: 'center', margin: '2px 0 12px' } },
       stats.count ? `${stats.count} session${stats.count > 1 ? 's' : ''} · average ${fmtDuration(stats.avgMinutes * 60e3)}` : 'No sessions this month'),
     h('div.cal', {}, cells),
-    h('button.link', { style: { marginTop: '14px' }, onclick: () => openSheet('Split days', splitsEditor(getState())) }, 'Edit split days'));
+    h('button.link', { style: { marginTop: '18px' }, onclick: () => openSheet('Split days', splitsEditor(getState())) }, 'Edit split days'));
 }
-
-const rerender = () => update(x => x);
 
 function showDay(key) {
   const [Y, M, D] = key.split('-').map(Number);
@@ -196,7 +226,7 @@ function showDay(key) {
     const list = sessionsByDay(getState().sessions).get(key) || [];
     return h('div', {},
       list.length ? list.map(x => h('div.card', {},
-        h('div.row.between', {}, h('strong', {}, x.splitName || '—'), h('span.muted', {}, fmtDuration(+new Date(x.end) - +new Date(x.start)))),
+        h('div.row.between', {}, h('strong', {}, x.splitName || 'Workout'), h('span.muted', {}, fmtDuration(+new Date(x.end) - +new Date(x.start)))),
         h('div.muted.small', {}, `${fmtTime(x.start)}–${fmtTime(x.end)}`),
         x.note ? h('div', { style: { marginTop: '4px' } }, x.note) : null,
         h('div.row', { style: { marginTop: '6px' } },
@@ -211,8 +241,9 @@ function editSession(sess, day) {
   const s = getState();
   const start = sess ? new Date(sess.start) : day;
   const end = sess ? new Date(sess.end) : new Date(+day + 60 * 60e3);
-  const split = h('select', {}, s.splits.map(sp => h('option', { value: sp.id, selected: sess?.splitId === sp.id }, sp.name)));
-  if (sess && !s.splits.some(sp => sp.id === sess.splitId)) split.prepend(h('option', { value: '', selected: true }, `${sess.splitName} (deleted)`));
+  const split = h('select', {},
+    h('option', { value: '', selected: !sess?.splitId }, sess?.splitName && !s.splits.some(sp => sp.id === sess.splitId) ? `${sess.splitName} (deleted)` : '—'),
+    s.splits.map(sp => h('option', { value: sp.id, selected: sess?.splitId === sp.id }, sp.name)));
   const a = h('input', { type: 'datetime-local', value: toLocalInput(start) });
   const b = h('input', { type: 'datetime-local', value: toLocalInput(end) });
   const note = h('input', { value: sess?.note || '', maxLength: 120, placeholder: 'Short description' });
@@ -222,13 +253,13 @@ function editSession(sess, day) {
     h('label', {}, 'End'), b,
     h('label', {}, 'Description'), note,
     h('button.btn.primary.block', {
-      style: { marginTop: '14px' },
+      style: { marginTop: '16px' },
       onclick: () => {
         if (!a.value || !b.value || new Date(b.value) <= new Date(a.value)) { toast('End must be after start'); return; }
         const patch = { start: fromLocalInput(a.value), end: fromLocalInput(b.value), note: note.value.trim() };
         close();
         if (sess) update(x => updateSession(x, sess.id, { ...patch, ...(split.value ? { splitId: split.value } : {}) }));
-        else update(x => addManualSession(x, { ...patch, splitId: split.value }));
+        else update(x => addManualSession(x, { ...patch, splitId: split.value || null }));
       },
     }, 'Save')));
 }

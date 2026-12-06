@@ -192,3 +192,9 @@ values, and the wording of help text.
 ## Open (resolve at deploy time)
 Whether the user has a GitHub account. If not, deploy with Netlify Drop or Cloudflare Pages
 (drag-and-drop, also free).
+
+## Changes after first build (user feedback, 2026-12-06)
+
+- Design: minimal black & white, lifted from pure black (#161616 background, #222 surfaces), everything rounded.
+- Gym: a big round Start in the middle of the screen. Start asks only for the expected duration. The split day + short description are asked **when stopping** ("What did you train?").
+- The gym calendar is a separate view behind a Calendar button. A gym day is just a white square (no text, no dots).
