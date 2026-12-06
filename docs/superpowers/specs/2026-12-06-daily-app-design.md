@@ -201,3 +201,4 @@ Whether the user has a GitHub account. If not, deploy with Netlify Drop or Cloud
 - TimeEdit classes can be edited or deleted like your own events. A changed or deleted class is marked `edited` and keeps its original start (`origStart`), so re-importing TimeEdit keeps your version instead of bringing the original back.
 - Gym calendar has Month / 3 months / 6 months / Year views. The longer views show small month grids (white square = gym day); tap a month to open it.
 - The tab bar has a shadow and the page fades out above it, so scrolled cards don't merge with it.
+- The 3 / 6 / 12 month views are one continuous grid (a row per week, Mon–Sun) with days running on across month ends, and the month name beside the week it starts. Squares get smaller in the longer views.

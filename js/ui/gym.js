@@ -212,11 +212,7 @@ function renderCalendar(root, s) {
       h('button.icon', { onclick: () => go(y, m + step), 'aria-label': 'Later' }, '›')),
     h('p.muted.small', { style: { textAlign: 'center', margin: '2px 0 12px' } },
       stats.count ? `${stats.count} session${stats.count > 1 ? 's' : ''} ${label} · average ${fmtDuration(stats.avgMinutes * 60e3)}` : `No sessions ${label}`),
-    range === 1 ? monthGrid(y, m, byDay, todayKey)
-      : h(`div.mini-grid${range === 12 ? '.y' : ''}`, {}, [...Array(range)].map((_, i) => {
-        const d = new Date(from.getFullYear(), from.getMonth() + i, 1);
-        return miniMonth(d.getFullYear(), d.getMonth(), byDay, todayKey, () => { range = 1; go(d.getFullYear(), d.getMonth()); });
-      })),
+    range === 1 ? monthGrid(y, m, byDay, todayKey) : streamGrid(from, new Date(to.getFullYear(), to.getMonth() + 1, 0), byDay, todayKey, range),
     h('button.link', { style: { marginTop: '18px' }, onclick: () => openSheet('Split days', splitsEditor(getState())) }, 'Edit split days'));
 }
 
@@ -238,22 +234,31 @@ function monthGrid(y, m, byDay, todayKey) {
   return h('div.cal', {}, cells);
 }
 
-// Small month for the 3 / 6 / 12 month views: squares only. Tap it to open that month.
-function miniMonth(y, m, byDay, todayKey, open) {
-  const lead = (new Date(y, m, 1).getDay() + 6) % 7;
-  const days = new Date(y, m + 1, 0).getDate();
-  const cells = [];
-  for (let i = 0; i < lead; i++) cells.push(h('span.d.empty'));
-  let n = 0;
-  for (let d = 1; d <= days; d++) {
-    const key = localDayKey(new Date(y, m, d));
-    const went = byDay.has(key);
-    if (went) n++;
-    cells.push(h('span', { className: `d${went ? ' went' : ''}${key === todayKey ? ' today' : ''}` }));
+// 3 / 6 / 12 month views: one continuous grid, a row per week (Mon–Sun), days running on
+// across month ends. The month's short name sits beside the week where it starts.
+function streamGrid(from, last, byDay, todayKey, range) {
+  const cur = new Date(from); cur.setDate(cur.getDate() - ((cur.getDay() + 6) % 7));
+  const cells = [h('div'), ...['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => h('div.dow', {}, d))];
+  while (cur <= last) {
+    let label = '';
+    const row = [];
+    for (let i = 0; i < 7; i++) {
+      const inRange = cur >= from && cur <= last;
+      if (inRange && (cur.getDate() === 1 || +cur === +from)) label = cur.toLocaleDateString(undefined, { month: 'short' });
+      if (!inRange) row.push(h('span.d.empty'));
+      else {
+        const key = localDayKey(cur);
+        const went = byDay.has(key);
+        row.push(h('button', {
+          className: `d${went ? ' went' : ''}${key === todayKey ? ' today' : ''}`,
+          onclick: () => showDay(key), 'aria-label': `${cur.getDate()}${went ? ': gym' : ''}`,
+        }));
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+    cells.push(h('div.mlabel', {}, label), ...row);
   }
-  return h('button.mini', { onclick: open },
-    h('div.mname', {}, new Date(y, m, 1).toLocaleDateString(undefined, { month: 'short' }), n ? h('span.muted', {}, ` · ${n}`) : null),
-    h('div.mcal', {}, cells));
+  return h(`div.stream.r${range}`, {}, cells);
 }
 
 function showDay(key) {

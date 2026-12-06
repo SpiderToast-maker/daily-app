@@ -90,16 +90,16 @@ nav button.active { color: var(--ink); background: var(--fg); font-weight: 600; 
 .cal .day.empty { visibility: hidden; }
 .cal .day.today { box-shadow: inset 0 0 0 1.5px var(--fg); color: var(--fg); }
 .cal .day.went { background: var(--fg); color: var(--ink); font-weight: 600; }
-.mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 16px; align-items: start; }
-.mini-grid.y { grid-template-columns: repeat(3, 1fr); gap: 16px 12px; }
-.mini { text-align: left; display: flex; flex-direction: column; justify-content: flex-start; width: 100%; }
-.mini .mname { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-.mini .mcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-.mini .d { aspect-ratio: 1; border-radius: 3px; background: var(--surface); }
-.mini-grid:not(.y) .mini .d { border-radius: 5px; }
-.mini .d.empty { visibility: hidden; }
-.mini .d.went { background: var(--fg); }
-.mini .d.today { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.stream { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 4px; margin: 0 auto; max-width: 420px; }
+.stream.r6 { max-width: 300px; gap: 3px; }
+.stream.r12 { max-width: 230px; gap: 3px; }
+.stream.r12 .d { border-radius: 4px; }
+.stream .dow { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 2px; }
+.stream .mlabel { font-size: 11px; color: var(--muted); align-self: center; }
+.stream .d { aspect-ratio: 1; border-radius: 6px; background: var(--surface); }
+.stream .d.empty { visibility: hidden; }
+.stream .d.went { background: var(--fg); }
+.stream .d.today { box-shadow: inset 0 0 0 1.5px var(--fg); }
 
 /* Schedule */
 .event { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface); margin: 6px 0; text-align: left; width: 100%; }
