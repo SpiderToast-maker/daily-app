@@ -51,3 +51,16 @@ test('expandWeekly repeats until the date inclusive', () => {
   assert.equal(new Date(out[2].start).getDate(), 15);
   assert.equal(new Date(out[2].start).getHours(), 18);
 });
+
+test('TimeEdit noise is cleaned: "View this schedule" and "ID" lines removed, multi-line location joined', () => {
+  const ics = [
+    'BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'DTSTART:20261207T074500Z', 'DTEND:20261207T094500Z',
+    'SUMMARY:Summer holiday \\nView this schedule: https://cloud.timeedit.net/x.html',
+    'LOCATION:Auditorium 06 \\nStream',
+    'DESCRIPTION:Docent: Das \\nStudentset: BC \\nView this schedule: https://cloud.timeedit.net/y.html\\nID 584387',
+    'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  const [e] = parseIcs(ics);
+  assert.equal(e.title, 'Summer holiday');
+  assert.equal(e.location, 'Auditorium 06, Stream');
+  assert.equal(e.notes, 'Docent: Das\nStudentset: BC');
+});

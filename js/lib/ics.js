@@ -46,12 +46,17 @@ export function parseIcs(text) {
   return out;
 }
 
+// Split into trimmed lines and drop TimeEdit's link and ID footer lines.
+function cleanLines(s) {
+  return (s || '').split('\n').map(l => l.trim()).filter(l => l && !/^View this schedule:/i.test(l) && !/^ID \d+$/.test(l));
+}
+
 function finish(v) {
   if (!v.start) return [];
   const start = v.start.date;
   const end = v.end ? v.end.date : new Date(+start + (v.start.allDay ? 864e5 : 3600e3));
   const base = {
-    uid: v.uid || '', title: v.title || '(no title)', location: v.location || '', notes: v.notes || '',
+    uid: v.uid || '', title: cleanLines(v.title).join(' ') || '(no title)', location: cleanLines(v.location).join(', '), notes: cleanLines(v.notes).join('\n'),
     allDay: v.start.allDay, start: start.toISOString(), end: end.toISOString(),
   };
   const r = v.rrule;
