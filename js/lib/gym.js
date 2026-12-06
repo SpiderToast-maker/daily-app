@@ -1,0 +1,114 @@
+// Pure gym logic. Every function returns a new state; inputs are never mutated.
+import { uid } from './store.js';
+
+const MIN = 60e3;
+const iso = d => new Date(d).toISOString();
+const pad = n => String(n).padStart(2, '0');
+
+export function localDayKey(d) {
+  const x = new Date(d);
+  return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+}
+
+const splitName = (state, id) => state.splits.find(s => s.id === id)?.name ?? '';
+
+export function startSession(state, splitId, minutes, now = new Date()) {
+  if (state.activeSession) throw new Error('A session is already running');
+  return {
+    ...state,
+    activeSession: {
+      id: uid(), splitId, splitName: splitName(state, splitId),
+      startedAt: iso(now), expectedEnd: iso(+now + minutes * MIN), note: '', seq: 0,
+    },
+  };
+}
+
+export function extendSession(state, minutes, now = new Date()) {
+  const a = state.activeSession;
+  if (!a) return state;
+  const base = Math.max(+new Date(a.expectedEnd), +now);
+  return { ...state, activeSession: { ...a, expectedEnd: iso(base + minutes * MIN), seq: a.seq + 1 } };
+}
+
+export function setActiveNote(state, note) {
+  return state.activeSession ? { ...state, activeSession: { ...state.activeSession, note } } : state;
+}
+
+export function stopSession(state, mode, now = new Date()) {
+  const a = state.activeSession;
+  if (!a) return state;
+  const end = mode === 'now' ? now : mode === 'expected' ? new Date(a.expectedEnd) : new Date(mode);
+  const session = { id: a.id, splitId: a.splitId, splitName: a.splitName, start: a.startedAt, end: iso(end), note: a.note };
+  return { ...state, activeSession: null, sessions: [...state.sessions, session] };
+}
+
+export const elapsedMs = (active, now = new Date()) => +now - +new Date(active.startedAt);
+export const isOverdue = (active, now = new Date()) => !!active && +now > +new Date(active.expectedEnd);
+
+export function sessionsByDay(sessions) {
+  const m = new Map();
+  for (const s of sessions) {
+    const k = localDayKey(s.start);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(s);
+  }
+  for (const list of m.values()) list.sort((a, b) => a.start.localeCompare(b.start));
+  return m;
+}
+
+export function monthStats(sessions, year, month) {
+  const inMonth = sessions.filter(s => {
+    const d = new Date(s.start);
+    return d.getFullYear() === year && d.getMonth() === month;
+  });
+  const total = inMonth.reduce((t, s) => t + (+new Date(s.end) - +new Date(s.start)), 0);
+  return { count: inMonth.length, avgMinutes: inMonth.length ? Math.round(total / inMonth.length / MIN) : 0 };
+}
+
+export const shortcutUrl = minutes =>
+  `shortcuts://run-shortcut?name=Gym%20Timer&input=text&text=${encodeURIComponent(minutes)}`;
+
+const icsDate = d => {
+  const x = new Date(d);
+  return `${x.getUTCFullYear()}${pad(x.getUTCMonth() + 1)}${pad(x.getUTCDate())}T${pad(x.getUTCHours())}${pad(x.getUTCMinutes())}${pad(x.getUTCSeconds())}Z`;
+};
+
+export function buildIcs(active, now = new Date()) {
+  const end = icsDate(active.expectedEnd);
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Daily//Gym//EN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:${active.id}@daily`, `SEQUENCE:${active.seq}`, `DTSTAMP:${icsDate(now)}`,
+    `DTSTART:${end}`, `DTEND:${end}`, 'SUMMARY:Stop gym timer',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Stop gym timer', 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n') + '\r\n';
+}
+
+// Splits
+export const addSplit = (state, name) => ({ ...state, splits: [...state.splits, { id: uid(), name }] });
+export const renameSplit = (state, id, name) => ({ ...state, splits: state.splits.map(s => (s.id === id ? { ...s, name } : s)) });
+export const deleteSplit = (state, id) => ({ ...state, splits: state.splits.filter(s => s.id !== id) });
+export function moveSplit(state, id, delta) {
+  const list = [...state.splits];
+  const i = list.findIndex(s => s.id === id);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= list.length) return state;
+  [list[i], list[j]] = [list[j], list[i]];
+  return { ...state, splits: list };
+}
+
+// Past sessions
+export const updateSession = (state, id, patch) => ({
+  ...state,
+  sessions: state.sessions.map(s => {
+    if (s.id !== id) return s;
+    const next = { ...s, ...patch };
+    if (patch.splitId) next.splitName = splitName(state, patch.splitId) || s.splitName;
+    return next;
+  }),
+});
+export const deleteSession = (state, id) => ({ ...state, sessions: state.sessions.filter(s => s.id !== id) });
+export const addManualSession = (state, { splitId, start, end, note = '' }) => ({
+  ...state,
+  sessions: [...state.sessions, { id: uid(), splitId, splitName: splitName(state, splitId), start: iso(start), end: iso(end), note }],
+});
