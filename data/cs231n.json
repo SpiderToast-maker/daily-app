@@ -1,0 +1,540 @@
+{
+  "id": "cs231n",
+  "name": "CS231n · Deep Learning for Computer Vision",
+  "startDate": "2026-11-30",
+  "notes": "Rules\n1. Never start an assignment before you've watched the lectures it depends on.\n2. Stuck >30 min? Re-read the docstring, print every .shape, check the notes, then look up the concept (not the solution).\n3. L10, L11 and L15–L18 are background knowledge. Watch them at 1.5x if you fall behind.\n4. Fell behind a week? Push the whole plan back a week. Don't try to do two weeks in one.\n5. Start the project in W4. Leaving it to the end is the most common way people fail this course.",
+  "weeks": [
+    {
+      "id": "p1",
+      "label": "P1",
+      "offsetWeeks": 0,
+      "spanWeeks": 1,
+      "phase": "Phase 0 · Python foundations",
+      "title": "Python basics",
+      "tasks": [
+        {
+          "id": "p1-t1",
+          "text": "Double-click Start Jupyter.command and check that JupyterLab opens in your browser",
+          "done": false,
+          "hint": "This is where you'll work for the whole course."
+        },
+        {
+          "id": "p1-t2",
+          "text": "01_Python_Basics.ipynb: 7 exercises",
+          "done": false,
+          "ref": "0 Python Foundations/01_Python_Basics.ipynb",
+          "hint": "Variables, lists, dicts, loops, functions, classes. Ends with softmax in pure Python."
+        },
+        {
+          "id": "p1-t3",
+          "text": "Skim the official CS231n Python tutorial (Python section)",
+          "done": false,
+          "ref": "0 Python Foundations/04_Official_CS231n_Python_Numpy_Tutorial.ipynb"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "label": "P2",
+      "offsetWeeks": 1,
+      "spanWeeks": 1,
+      "phase": "Phase 0 · Python foundations",
+      "title": "NumPy, part 1",
+      "tasks": [
+        {
+          "id": "p2-t1",
+          "text": "02_NumPy.ipynb: sections 1–3 (arrays, indexing, axes)",
+          "done": false,
+          "ref": "0 Python Foundations/02_NumPy.ipynb",
+          "hint": "Do them after the midterm. Start a day or two later if you need to."
+        }
+      ],
+      "warning": "Math 1 midterm on Dec 9: light week"
+    },
+    {
+      "id": "p3",
+      "label": "P3",
+      "offsetWeeks": 2,
+      "spanWeeks": 1,
+      "phase": "Phase 0 · Python foundations",
+      "title": "NumPy, part 2 + plotting",
+      "tasks": [
+        {
+          "id": "p3-t1",
+          "text": "02_NumPy.ipynb: sections 4–7 (broadcasting, pairwise distances, gradient check)",
+          "done": false,
+          "ref": "0 Python Foundations/02_NumPy.ipynb",
+          "hint": "The pairwise-distance exercise is A1's hardest trick in miniature. If you can do it, you're ready."
+        },
+        {
+          "id": "p3-t2",
+          "text": "03_Plotting_and_Images.ipynb: first look at CIFAR-10",
+          "done": false,
+          "ref": "0 Python Foundations/03_Plotting_and_Images.ipynb"
+        }
+      ]
+    },
+    {
+      "id": "w1",
+      "label": "W1",
+      "offsetWeeks": 3,
+      "spanWeeks": 1,
+      "phase": "Phase 1 · Foundations: Assignment 1",
+      "title": "Image classification",
+      "tasks": [
+        {
+          "id": "w1-t1",
+          "text": "L1 · Introduction (part 1 + part 2)",
+          "done": false,
+          "ref": "1 Lectures Slides/L01a_Introduction_part1.pdf",
+          "hint": "Light, motivational. 1.5x is fine."
+        },
+        {
+          "id": "w1-t2",
+          "text": "L2 · Linear Classifiers",
+          "done": false,
+          "ref": "1 Lectures Slides/L02_Linear_Classifiers.pdf"
+        },
+        {
+          "id": "w1-t3",
+          "text": "Notes: Image Classification + Linear Classification",
+          "done": false,
+          "ref": "https://cs231n.github.io/classification/",
+          "hint": "The notes are better than the slides. Read them."
+        },
+        {
+          "id": "w1-t4",
+          "text": "A1 Q1 · knn.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A1/knn.ipynb",
+          "hint": "Your code goes in cs231n/classifiers/k_nearest_neighbor.py. Do the two-loop, one-loop, then no-loop distance."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "label": "W2",
+      "offsetWeeks": 4,
+      "spanWeeks": 1,
+      "phase": "Phase 1 · Foundations: Assignment 1",
+      "title": "Optimization + backprop",
+      "tasks": [
+        {
+          "id": "w2-t1",
+          "text": "L3 · Regularization and Optimization",
+          "done": false,
+          "ref": "1 Lectures Slides/L03_Regularization_Optimization.pdf"
+        },
+        {
+          "id": "w2-t2",
+          "text": "L4 · Neural Networks and Backpropagation",
+          "done": false,
+          "ref": "1 Lectures Slides/L04_NeuralNets_Backprop.pdf",
+          "hint": "Watch it twice if needed."
+        },
+        {
+          "id": "w2-t3",
+          "text": "Notes: Optimization + Backprop",
+          "done": false,
+          "ref": "https://cs231n.github.io/optimization-2/"
+        },
+        {
+          "id": "w2-t4",
+          "text": "Handouts: derivatives + linear backprop",
+          "done": false,
+          "ref": "5 Sections Handouts/handout_derivatives.pdf"
+        },
+        {
+          "id": "w2-t5",
+          "text": "Section notebook: backprop.ipynb",
+          "done": false,
+          "ref": "5 Sections Handouts/section_backprop.ipynb",
+          "hint": "Backprop on paper, then in code. Do it before softmax."
+        },
+        {
+          "id": "w2-t6",
+          "text": "A1 Q2 · softmax.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A1/softmax.ipynb",
+          "hint": "Naive version first (loops), then vectorized. The gradient check must pass."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "label": "W3",
+      "offsetWeeks": 5,
+      "spanWeeks": 1,
+      "phase": "Phase 1 · Foundations: Assignment 1",
+      "title": "Neural networks",
+      "tasks": [
+        {
+          "id": "w3-t1",
+          "text": "L5 · Image Classification with CNNs",
+          "done": false,
+          "ref": "1 Lectures Slides/L05_CNNs.pdf"
+        },
+        {
+          "id": "w3-t2",
+          "text": "Notes: Convolutional Networks",
+          "done": false,
+          "ref": "https://cs231n.github.io/convolutional-networks/"
+        },
+        {
+          "id": "w3-t3",
+          "text": "A1 Q3 · two_layer_net.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A1/two_layer_net.ipynb",
+          "hint": "Forward/backward for affine and ReLU layers. Everything after this builds on it."
+        },
+        {
+          "id": "w3-t4",
+          "text": "A1 Q4 · features.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A1/features.ipynb",
+          "hint": "Short. HOG and color histogram features."
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "label": "W4",
+      "offsetWeeks": 6,
+      "spanWeeks": 1,
+      "phase": "Phase 1 · Foundations: Assignment 1",
+      "title": "Finish A1",
+      "tasks": [
+        {
+          "id": "w4-t1",
+          "text": "L6 · CNN Architectures",
+          "done": false,
+          "ref": "1 Lectures Slides/L06_CNN_Architectures.pdf",
+          "hint": "AlexNet → VGG → ResNet. Shows up on the midterm."
+        },
+        {
+          "id": "w4-t2",
+          "text": "A1 Q5 · FullyConnectedNets.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A1/FullyConnectedNets.ipynb",
+          "hint": "Arbitrary-depth nets plus SGD/Momentum/RMSProp/Adam."
+        },
+        {
+          "id": "w4-t3",
+          "text": "🏁 A1 complete: rerun all notebooks top to bottom and check every test passes",
+          "done": false
+        },
+        {
+          "id": "w4-t4",
+          "text": "Project: look at the overview slides, then brainstorm 3 ideas",
+          "done": false,
+          "ref": "5 Sections Handouts/section_3_project.pdf",
+          "hint": "Hand tracking / gesture recognition is a strong candidate."
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "label": "W5",
+      "offsetWeeks": 7,
+      "spanWeeks": 1,
+      "phase": "Phase 2 · Deep networks: Assignment 2",
+      "title": "Sequences + attention",
+      "tasks": [
+        {
+          "id": "w5-t1",
+          "text": "L7 · Recurrent Neural Networks",
+          "done": false,
+          "ref": "1 Lectures Slides/L07_RNNs.pdf"
+        },
+        {
+          "id": "w5-t2",
+          "text": "L8 · Attention and Transformers",
+          "done": false,
+          "ref": "1 Lectures Slides/L08_Attention_Transformers.pdf",
+          "hint": "One of the most important lectures. Also read The Illustrated Transformer."
+        },
+        {
+          "id": "w5-t3",
+          "text": "Section notebook: pytorch.ipynb",
+          "done": false,
+          "ref": "5 Sections Handouts/section_pytorch.ipynb",
+          "hint": "PyTorch tutorial, needed for A2 Q4+."
+        },
+        {
+          "id": "w5-t4",
+          "text": "📝 Project proposal: 200–400 words (problem, dataset, baseline, metric)",
+          "done": false,
+          "ref": "3 Project/README.md"
+        }
+      ]
+    },
+    {
+      "id": "w6",
+      "label": "W6",
+      "offsetWeeks": 8,
+      "spanWeeks": 1,
+      "phase": "Phase 2 · Deep networks: Assignment 2",
+      "title": "Lectures only",
+      "tasks": [
+        {
+          "id": "w6-t1",
+          "text": "L9 · Detection, Segmentation, Visualizing",
+          "done": false,
+          "ref": "1 Lectures Slides/L09_Detection_Segmentation_Visualizing.pdf",
+          "hint": "YOLO / Faster R-CNN. Directly useful for a hand-tracking project."
+        }
+      ],
+      "warning": "Math 1 final on Jan 29: no assignments this week"
+    },
+    {
+      "id": "w7",
+      "label": "W7",
+      "offsetWeeks": 9,
+      "spanWeeks": 1,
+      "phase": "Phase 2 · Deep networks: Assignment 2",
+      "title": "A2: layers",
+      "tasks": [
+        {
+          "id": "w7-t1",
+          "text": "A2 Q1 · BatchNormalization.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A2/BatchNormalization.ipynb",
+          "hint": "The backward pass is tricky. Draw the computational graph."
+        },
+        {
+          "id": "w7-t2",
+          "text": "A2 Q2 · Dropout.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A2/Dropout.ipynb",
+          "hint": "Short."
+        },
+        {
+          "id": "w7-t3",
+          "text": "A2 Q3 · ConvolutionalNetworks.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A2/ConvolutionalNetworks.ipynb",
+          "hint": "Naive conv forward/backward. The fast Cython version is already compiled for you."
+        }
+      ]
+    },
+    {
+      "id": "w8",
+      "label": "W8",
+      "offsetWeeks": 10,
+      "spanWeeks": 1,
+      "phase": "Phase 2 · Deep networks: Assignment 2",
+      "title": "A2: PyTorch + RNNs",
+      "tasks": [
+        {
+          "id": "w8-t1",
+          "text": "L10 · Video Understanding",
+          "done": false,
+          "ref": "1 Lectures Slides/L10_Video_Understanding.pdf",
+          "hint": "Background knowledge. 1.5x is fine."
+        },
+        {
+          "id": "w8-t2",
+          "text": "L11 · Large Scale Distributed Training",
+          "done": false,
+          "ref": "1 Lectures Slides/L11_Distributed_Training.pdf",
+          "hint": "Background knowledge. 1.5x is fine."
+        },
+        {
+          "id": "w8-t3",
+          "text": "Section slides: RNNs & Transformers",
+          "done": false,
+          "ref": "5 Sections Handouts/section_5.pdf"
+        },
+        {
+          "id": "w8-t4",
+          "text": "A2 Q4 · PyTorch.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A2/PyTorch.ipynb",
+          "hint": "Train a CNN on CIFAR-10. Try to beat 70% val accuracy."
+        },
+        {
+          "id": "w8-t5",
+          "text": "A2 Q5 · RNN_Captioning_pytorch.ipynb",
+          "done": false,
+          "ref": "2 Assignments/A2/RNN_Captioning_pytorch.ipynb"
+        },
+        {
+          "id": "w8-t6",
+          "text": "🏁 A2 complete",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "w9",
+      "label": "W9",
+      "offsetWeeks": 11,
+      "spanWeeks": 1,
+      "phase": "Phase 3 · Modern vision: Assignment 3",
+      "title": "Midterm + self-supervision",
+      "tasks": [
+        {
+          "id": "w9-t1",
+          "text": "🧪 Practice midterm: 90 min, closed book, then grade yourself",
+          "done": false,
+          "ref": "4 Midterm/README.md",
+          "hint": "Mistakes tell you what to rewatch."
+        },
+        {
+          "id": "w9-t2",
+          "text": "L12 · Self-supervised Learning",
+          "done": false,
+          "ref": "1 Lectures Slides/L12_Self_Supervised.pdf"
+        },
+        {
+          "id": "w9-t3",
+          "text": "L13 · Generative Models 1 (VAEs, GANs)",
+          "done": false,
+          "ref": "1 Lectures Slides/L13_Generative_Models_1.pdf"
+        },
+        {
+          "id": "w9-t4",
+          "text": "📍 Milestone 1: problem + related work (≥3 papers), 2–5 slides",
+          "done": false,
+          "ref": "3 Project/README.md"
+        }
+      ]
+    },
+    {
+      "id": "w10",
+      "label": "W10",
+      "offsetWeeks": 12,
+      "spanWeeks": 1,
+      "phase": "Phase 3 · Modern vision: Assignment 3",
+      "title": "Diffusion + A3 start",
+      "tasks": [
+        {
+          "id": "w10-t1",
+          "text": "L14 · Generative Models 2 (Diffusion)",
+          "done": false,
+          "ref": "1 Lectures Slides/L14_Generative_Models_2.pdf"
+        },
+        {
+          "id": "w10-t2",
+          "text": "A3 Q1 · Transformer_Captioning.ipynb (Colab)",
+          "done": false,
+          "ref": "2 Assignments/A3/Transformer_Captioning.ipynb",
+          "hint": "Needs L8."
+        },
+        {
+          "id": "w10-t3",
+          "text": "A3 Q2 · Self_Supervised_Learning.ipynb (Colab, GPU)",
+          "done": false,
+          "ref": "2 Assignments/A3/Self_Supervised_Learning.ipynb",
+          "hint": "Runtime → Change runtime type → T4 GPU."
+        },
+        {
+          "id": "w10-t4",
+          "text": "📍 Milestone 2: technical approach + a baseline that runs",
+          "done": false,
+          "ref": "3 Project/README.md"
+        }
+      ]
+    },
+    {
+      "id": "w11",
+      "label": "W11",
+      "offsetWeeks": 13,
+      "spanWeeks": 1,
+      "phase": "Phase 3 · Modern vision: Assignment 3",
+      "title": "Finish A3",
+      "tasks": [
+        {
+          "id": "w11-t1",
+          "text": "L15 · 3D Vision",
+          "done": false,
+          "ref": "1 Lectures Slides/L15_3D_Vision.pdf",
+          "hint": "Background knowledge."
+        },
+        {
+          "id": "w11-t2",
+          "text": "L16 · Vision and Language",
+          "done": false,
+          "ref": "1 Lectures Slides/L16_Vision_Language.pdf",
+          "hint": "Needed for CLIP in Q4."
+        },
+        {
+          "id": "w11-t3",
+          "text": "A3 Q3 · DDPM.ipynb (Colab, GPU)",
+          "done": false,
+          "ref": "2 Assignments/A3/DDPM.ipynb"
+        },
+        {
+          "id": "w11-t4",
+          "text": "A3 Q4 · CLIP_DINO.ipynb (Colab, GPU)",
+          "done": false,
+          "ref": "2 Assignments/A3/CLIP_DINO.ipynb"
+        },
+        {
+          "id": "w11-t5",
+          "text": "🏁 A3 complete: all assignments done!",
+          "done": false
+        },
+        {
+          "id": "w11-t6",
+          "text": "📍 Milestone 3: preliminary results (table + 1–2 plots)",
+          "done": false,
+          "ref": "3 Project/README.md"
+        }
+      ]
+    },
+    {
+      "id": "w12",
+      "label": "W12",
+      "offsetWeeks": 14,
+      "spanWeeks": 1,
+      "phase": "Phase 4 · Final project",
+      "title": "Experiments",
+      "tasks": [
+        {
+          "id": "w12-t1",
+          "text": "L17 · World Modeling (video only)",
+          "done": false,
+          "ref": "https://www.youtube.com/playlist?list=PLoROMvodv4rOmsNzYBMe0gJY2XS8AQg16",
+          "hint": "Background knowledge."
+        },
+        {
+          "id": "w12-t2",
+          "text": "L18 · Human-Centered AI (video only)",
+          "done": false,
+          "ref": "https://www.youtube.com/playlist?list=PLoROMvodv4rOmsNzYBMe0gJY2XS8AQg16",
+          "hint": "Background knowledge."
+        },
+        {
+          "id": "w12-t3",
+          "text": "Experiments: ablations, hyperparameter search, error analysis",
+          "done": false,
+          "hint": "Look at the failures and figure out why they happen."
+        }
+      ]
+    },
+    {
+      "id": "w13-14",
+      "label": "W13–14",
+      "offsetWeeks": 15,
+      "spanWeeks": 2,
+      "phase": "Phase 4 · Final project",
+      "title": "Ship it",
+      "tasks": [
+        {
+          "id": "w13-14-t1",
+          "text": "📄 Final report: 6–8 pages, CVPR template",
+          "done": false,
+          "ref": "3 Project/README.md",
+          "hint": "Methods 30% + Experiments 30% of the grade."
+        },
+        {
+          "id": "w13-14-t2",
+          "text": "🖼️ Poster (24×36 in) or GitHub README with results + demo GIF",
+          "done": false,
+          "hint": "This becomes your portfolio piece."
+        }
+      ]
+    }
+  ]
+}

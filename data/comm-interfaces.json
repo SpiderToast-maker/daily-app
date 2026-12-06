@@ -1,0 +1,535 @@
+{
+  "id": "comm-interfaces",
+  "name": "Communication Interfaces · Wires, Waves and Bits",
+  "startDate": "2026-12-07",
+  "notes": "How to study a lesson\n1. Read the Concept, then redraw the timing diagram on paper without looking.\n2. Read Common mistakes: these are the bugs you will actually hit on real hardware.\n3. Answer the Check, then compare with Answers.pdf. If you got it wrong, reread the lesson before moving on.\n4. When you finish all lessons in a module, prepare its Lab at home and do it in one school session.\n5. Write the TODO (you) code, and only open solution/ when you're stuck or done.\n\nSafety\n1. Share ground between every instrument and board.\n2. Check voltage levels before connecting. 5 V into a 3.3 V pin (PYNQ!) slowly kills it.\n3. Never connect two push-pull outputs together.\n4. The myDAQ supply pins (+5 V, ±15 V) are for small loads only.\n5. Set a current limit (50-100 mA) on the bench supply for every first power-up.",
+  "weeks": [
+    {
+      "id": "ci-w1",
+      "label": "W1",
+      "offsetWeeks": 0,
+      "spanWeeks": 1,
+      "title": "Physical layer, KiCad basics, Lab 00",
+      "tasks": [
+        {
+          "id": "ci-w1-t1",
+          "text": "M00 Physical layer: skim the module schedule",
+          "done": false,
+          "hint": "Lessons, Lab and project are in the module folder.",
+          "ref": "0 - Physical Layer/Physical Layer.pdf"
+        },
+        {
+          "id": "ci-w1-t2",
+          "text": "M00 Day 1 · 0.1 Logic levels; KiCad basics steps 1-5",
+          "done": false,
+          "hint": "Build the project, Stage 0 (run gen_square, measure)"
+        },
+        {
+          "id": "ci-w1-t3",
+          "text": "M00 Day 2 · 0.2 Schmitt trigger; 0.3 Push-pull vs open-drain",
+          "done": false,
+          "hint": "Stage 1: TODO 2 (noise margins)"
+        },
+        {
+          "id": "ci-w1-t4",
+          "text": "M00 Day 3 · 0.4 Pull-up and pull-down; 0.5 Rise time",
+          "done": false,
+          "hint": "Stage 2: TODO 1 (rise and fall time)"
+        },
+        {
+          "id": "ci-w1-t5",
+          "text": "M00 Day 4 · 0.6 How bits move; KiCad basics steps 6-9",
+          "done": false,
+          "hint": "Lab Phase 1: KiCad drawings, MATLAB test run, predictions"
+        },
+        {
+          "id": "ci-w1-t6",
+          "text": "M00 Lab · Lab Phase 2 at school (parts A-E)",
+          "done": false,
+          "hint": "Save scope CSVs and myDAQ files to the USB stick"
+        },
+        {
+          "id": "ci-w1-t7",
+          "text": "M00 Day 5 · Lab Phase 3 at home",
+          "done": false,
+          "hint": "Stage 3-4: your own captures through measure and MATLAB"
+        },
+        {
+          "id": "ci-w1-t8",
+          "text": "M00: answer every Check on paper, then compare",
+          "done": false,
+          "ref": "0 - Physical Layer/Answers.pdf"
+        },
+        {
+          "id": "ci-w1-t9",
+          "text": "M00 commsniff: measure: frequency, duty cycle, levels, rise time",
+          "done": false,
+          "hint": "Write the TODO (you) parts; open solution/ only when stuck or done.",
+          "ref": "0 - Physical Layer/Project Guide.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ci-w2",
+      "label": "W2",
+      "offsetWeeks": 1,
+      "spanWeeks": 1,
+      "title": "UART + Lab 01",
+      "tasks": [
+        {
+          "id": "ci-w2-t1",
+          "text": "M01 UART: skim the module schedule",
+          "done": false,
+          "hint": "Lessons, Lab and project are in the module folder.",
+          "ref": "1 - UART/01_UART.pdf"
+        },
+        {
+          "id": "ci-w2-t2",
+          "text": "M01 Day 1 · 1.1 Asynchronous serial, 1.2 The frame",
+          "done": false,
+          "hint": "Project guide stage 0: make, generate and decode 'A'"
+        },
+        {
+          "id": "ci-w2-t3",
+          "text": "M01 Day 2 · 1.3 Baud-rate error budget",
+          "done": false,
+          "hint": "Project stage 1 (parity); sweep gen_uart -e"
+        },
+        {
+          "id": "ci-w2-t4",
+          "text": "M01 Day 3 · 1.4 Wiring and levels, 1.5 Flow control, break, errors",
+          "done": false,
+          "hint": "Lab prep: draw the Lab circuits in KiCad, run ERC"
+        },
+        {
+          "id": "ci-w2-t5",
+          "text": "M01 Day 4 · 1.6 termios, 1.7 AXI UART Lite on the PYNQ",
+          "done": false,
+          "hint": "Lab prep: Vivado block design, MATLAB dry run, printed checklist"
+        },
+        {
+          "id": "ci-w2-t6",
+          "text": "M01 Lab · Lab session at school, parts A-E (about 3 h)",
+          "done": false
+        },
+        {
+          "id": "ci-w2-t7",
+          "text": "M01 Day 5 · Review",
+          "done": false,
+          "hint": "After-lab analysis in MATLAB and C, lab questions; project stage 2 (auto-baud)"
+        },
+        {
+          "id": "ci-w2-t8",
+          "text": "M01: answer every Check on paper, then compare",
+          "done": false,
+          "ref": "1 - UART/Answers.pdf"
+        },
+        {
+          "id": "ci-w2-t9",
+          "text": "M01 commsniff: gen_uart, decode_uart, termios terminal",
+          "done": false,
+          "hint": "Write the TODO (you) parts; open solution/ only when stuck or done.",
+          "ref": "1 - UART/Project_Guide.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ci-w3",
+      "label": "W3",
+      "offsetWeeks": 2,
+      "spanWeeks": 1,
+      "title": "I2C + Lab 02",
+      "tasks": [
+        {
+          "id": "ci-w3-t1",
+          "text": "M02 I2C: skim the module schedule",
+          "done": false,
+          "hint": "Lessons, Lab and project are in the module folder.",
+          "ref": "2 - I2C/02_I2C.pdf"
+        },
+        {
+          "id": "ci-w3-t2",
+          "text": "M02 Day 1 · 2.1 Open drain and pull-ups, 2.2 START and STOP",
+          "done": false,
+          "hint": "Project stage 0: make, decode the examples"
+        },
+        {
+          "id": "ci-w3-t3",
+          "text": "M02 Day 2 · 2.3 Address, R/W, ACK, 2.4 Register read with Sr",
+          "done": false,
+          "hint": "Project stage 1: repeated START in decode_i2c"
+        },
+        {
+          "id": "ci-w3-t4",
+          "text": "M02 Day 3 · 2.5 Speed, rise time, pull-up sizing",
+          "done": false,
+          "hint": "MATLAB: i2c_rise_analysis on examples/rise"
+        },
+        {
+          "id": "ci-w3-t5",
+          "text": "M02 Day 4 · 2.6 Clock stretching, 2.7 Things that go wrong",
+          "done": false
+        },
+        {
+          "id": "ci-w3-t6",
+          "text": "M02 Day 5 · 2.8 Bit-banging I2C on the PYNQ",
+          "done": false,
+          "hint": "Project stage 2: i2c_read_regs, run it on two buses; Lab prep: KiCad schematic, Vivado block design, printed checklist"
+        },
+        {
+          "id": "ci-w3-t7",
+          "text": "M02 Lab · Lab session at school, parts A-D (about 3.5 h)",
+          "done": false
+        },
+        {
+          "id": "ci-w3-t8",
+          "text": "M02 Day 6 · Review",
+          "done": false,
+          "hint": "After-lab analysis in MATLAB and C, lab questions; project stage 3"
+        },
+        {
+          "id": "ci-w3-t9",
+          "text": "M02: answer every Check on paper, then compare",
+          "done": false,
+          "ref": "2 - I2C/Answers.pdf"
+        },
+        {
+          "id": "ci-w3-t10",
+          "text": "M02 commsniff: gen_i2c, decode_i2c, PYNQ I2C bit-banger + software slave",
+          "done": false,
+          "hint": "Write the TODO (you) parts; open solution/ only when stuck or done.",
+          "ref": "2 - I2C/Project_Guide.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ci-w4",
+      "label": "W4",
+      "offsetWeeks": 3,
+      "spanWeeks": 1,
+      "title": "SPI + Lab 03",
+      "tasks": [
+        {
+          "id": "ci-w4-t1",
+          "text": "M03 SPI: skim the module schedule",
+          "done": false,
+          "hint": "Lessons, Lab and project are in the module folder.",
+          "ref": "3 - SPI/03_SPI.pdf"
+        },
+        {
+          "id": "ci-w4-t2",
+          "text": "M03 Day 1 · 3.1 Two shift registers in a ring, 3.2 The four signals",
+          "done": false,
+          "hint": "Project stage 0: make, decode flash_id_mode0.csv"
+        },
+        {
+          "id": "ci-w4-t3",
+          "text": "M03 Day 2 · 3.3 The four modes",
+          "done": false,
+          "hint": "Project stage 1 (TODO #1, #2: all modes in the decoder), exercise W, mystery capture"
+        },
+        {
+          "id": "ci-w4-t4",
+          "text": "M03 Day 3 · 3.4 Transactions, 3.5 Several devices",
+          "done": false,
+          "hint": "Project stage 2 (TODO #3: mcp3008_read); trace and decode your own transfers; Lab prep: KiCad schematic + ERC, Vivado block design, MATLAB dry run, printed checklist"
+        },
+        {
+          "id": "ci-w4-t5",
+          "text": "M03 Day 4 · 3.6 MISO tri-state, 3.7 Speed and wires, 3.8 UART vs I2C vs SPI",
+          "done": false
+        },
+        {
+          "id": "ci-w4-t6",
+          "text": "M03 Lab · Lab session at school, parts A-D (about 3 h)",
+          "done": false
+        },
+        {
+          "id": "ci-w4-t7",
+          "text": "M03 Day 5 · Review",
+          "done": false,
+          "hint": "After-lab analysis in MATLAB and C, lab questions, skew exercise, all Checks once more"
+        },
+        {
+          "id": "ci-w4-t8",
+          "text": "M03: answer every Check on paper, then compare",
+          "done": false,
+          "ref": "3 - SPI/Answers.pdf"
+        },
+        {
+          "id": "ci-w4-t9",
+          "text": "M03 commsniff: gen_spi, decode_spi, PYNQ SPI bit-banger + simulated ADC",
+          "done": false,
+          "hint": "Write the TODO (you) parts; open solution/ only when stuck or done.",
+          "ref": "3 - SPI/Project_Guide.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ci-w5",
+      "label": "W5",
+      "offsetWeeks": 4,
+      "spanWeeks": 1,
+      "title": "Signal integrity + Lab 04, start Module 06",
+      "tasks": [
+        {
+          "id": "ci-w5-t1",
+          "text": "M04 Signal integrity: skim the module schedule",
+          "done": false,
+          "hint": "Lessons, Lab and project are in the module folder.",
+          "ref": "4 - Signal Integrity/04_Signal_Integrity.pdf"
+        },
+        {
+          "id": "ci-w5-t2",
+          "text": "M04 Day 1 · 4.1 When a wire becomes a transmission line, 4.2 Z0, reflections, ringing",
+          "done": false,
+          "hint": "Project stage 0: make, crit_length, bounce; draw one lattice by hand"
+        },
+        {
+          "id": "ci-w5-t3",
+          "text": "M04 Day 2 · 4.3 Termination, 4.4 Return current and ground",
+          "done": false,
+          "hint": "Project stage 1: sweep_rs() in bounce.c"
+        },
+        {
+          "id": "ci-w5-t4",
+          "text": "M04 Day 3 · 4.5 Crosstalk, 4.6 Decoupling and ground bounce, 4.7 Level shifting",
+          "done": false,
+          "hint": "Lab prep: KiCad schematic, predictions with bounce, MATLAB dry run, printed checklist"
+        },
+        {
+          "id": "ci-w5-t5",
+          "text": "M04 Lab · Lab session at school, parts A-E (about 3.5 h)",
+          "done": false
+        },
+        {
+          "id": "ci-w5-t6",
+          "text": "M04 Day 4 · 4.8 ESD and connector protection, 4.9 KiCad PCB checklist",
+          "done": false,
+          "hint": "After-lab analysis (MATLAB, C), lab questions; project stage 2: count_logic_edges()"
+        },
+        {
+          "id": "ci-w5-t7",
+          "text": "M04: answer every Check on paper, then compare",
+          "done": false,
+          "ref": "4 - Signal Integrity/Answers.pdf"
+        },
+        {
+          "id": "ci-w5-t8",
+          "text": "M04 commsniff: bounce: transmission-line simulator",
+          "done": false,
+          "hint": "Write the TODO (you) parts; open solution/ only when stuck or done.",
+          "ref": "4 - Signal Integrity/Project_Guide.pdf"
+        },
+        {
+          "id": "ci-w5-t9",
+          "text": "M06 USB, Ethernet, EtherCAT, MIPI (overview): skim the module schedule",
+          "done": false,
+          "hint": "Lessons, Lab and project are in the module folder.",
+          "ref": "6 - Overview USB Ethernet EtherCAT MIPI/06_Overview.pdf"
+        },
+        {
+          "id": "ci-w5-t10",
+          "text": "M06 Day 1 · 6.1 USB physical layer, 6.2 Enumeration and descriptors",
+          "done": false,
+          "hint": "Project stage 0 (run usb_desc on the examples); Lab part A on your Mac"
+        },
+        {
+          "id": "ci-w5-t11",
+          "text": "M06 Day 2 · 6.3 USB-C, bridges, ESD",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ci-w6",
+      "label": "W6",
+      "offsetWeeks": 5,
+      "spanWeeks": 1,
+      "title": "RS-485 & CAN + Lab 05, finish Module 06",
+      "tasks": [
+        {
+          "id": "ci-w6-t1",
+          "text": "M05 RS-485 & CAN: skim the module schedule",
+          "done": false,
+          "hint": "Lessons, Lab and project are in the module folder.",
+          "ref": "5 - RS485 CAN/05_RS485_CAN.pdf"
+        },
+        {
+          "id": "ci-w6-t2",
+          "text": "M05 Day 1 · 5.1 Single-ended vs differential, common mode; 5.2 RS-485 electrical layer",
+          "done": false,
+          "hint": "Project stage 0: make, make_diff_example, cmrr_analysis on the examples, modbus_crc exercises"
+        },
+        {
+          "id": "ci-w6-t3",
+          "text": "M05 Day 2 · 5.3 RS-485 in practice: duplex, DE/RE, UART, Modbus RTU; 5.4 CAN physical layer",
+          "done": false,
+          "hint": "Project stage 1: TODO #1 (CRC-15); arbitration_sim scenarios"
+        },
+        {
+          "id": "ci-w6-t4",
+          "text": "M05 Day 3 · 5.5 Arbitration; 5.6 The CAN 2.0A frame and CRC-15",
+          "done": false,
+          "hint": "Project stage 2: TODO #2 (destuffing); decode_can on the fault captures"
+        },
+        {
+          "id": "ci-w6-t5",
+          "text": "M05 Day 4 · 5.7 Bit stuffing; 5.8 Bit timing",
+          "done": false,
+          "hint": "Lab prep: KiCad schematics + ERC, MATLAB/C dry run, printed checklist"
+        },
+        {
+          "id": "ci-w6-t6",
+          "text": "M05 Lab · Lab session at school, parts A-C (about 3.5 h)",
+          "done": false
+        },
+        {
+          "id": "ci-w6-t7",
+          "text": "M05 Day 5 · 5.9 Errors and fault confinement; 5.10 CAN FD, EtherCAT and bring-up mistakes",
+          "done": false,
+          "hint": "After-lab analysis (MATLAB, C), lab questions, all Checks once more"
+        },
+        {
+          "id": "ci-w6-t8",
+          "text": "M05: answer every Check on paper, then compare",
+          "done": false,
+          "ref": "5 - RS485 CAN/Answers.pdf"
+        },
+        {
+          "id": "ci-w6-t9",
+          "text": "M05 commsniff: CAN frame builder, decoder, arbitration on PYNQ nodes",
+          "done": false,
+          "hint": "Write the TODO (you) parts; open solution/ only when stuck or done.",
+          "ref": "5 - RS485 CAN/Project_Guide.pdf"
+        },
+        {
+          "id": "ci-w6-t10",
+          "text": "M06 Day 3 · 6.4 Ethernet, 6.5 EtherCAT and other fieldbuses",
+          "done": false,
+          "hint": "Project stages 1-2 (TODO 1, TODO 2: make check must pass)"
+        },
+        {
+          "id": "ci-w6-t11",
+          "text": "M06 Day 4 · 6.6 MIPI CSI-2, 6.7 I2S and JTAG/SWD, 6.8 Interface selection",
+          "done": false,
+          "hint": "Interface-choice exercise + interface_tradeoff.m; Lab phase 1 (KiCad, schematic reading)"
+        },
+        {
+          "id": "ci-w6-t12",
+          "text": "M06 Lab · Lab session (about 2 h): PYNQ USB-UART/JTAG, USB host, Ethernet link, link pulses",
+          "done": false
+        },
+        {
+          "id": "ci-w6-t13",
+          "text": "M06 After · Lab phase 3: flp_decode.m, lab questions",
+          "done": false
+        },
+        {
+          "id": "ci-w6-t14",
+          "text": "M06: answer every Check on paper, then compare",
+          "done": false,
+          "ref": "6 - Overview USB Ethernet EtherCAT MIPI/Answers.pdf"
+        },
+        {
+          "id": "ci-w6-t15",
+          "text": "M06 commsniff: usb_desc: USB descriptor parser",
+          "done": false,
+          "hint": "Write the TODO (you) parts; open solution/ only when stuck or done.",
+          "ref": "6 - Overview USB Ethernet EtherCAT MIPI/Project_Guide.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ci-w7-8",
+      "label": "W7–8",
+      "offsetWeeks": 6,
+      "spanWeeks": 2,
+      "title": "Capstone: schematic, layout, order, solder, bring-up",
+      "tasks": [
+        {
+          "id": "ci-w7-8-t1",
+          "text": "M07 Capstone: KiCad breakout board: skim the module schedule",
+          "done": false,
+          "hint": "Lessons, Lab and project are in the module folder.",
+          "ref": "7 - Capstone KiCad Breakout/07_Capstone_KiCad.pdf"
+        },
+        {
+          "id": "ci-w7-8-t2",
+          "text": "M07 Day 1 · 7.1 Requirements and block diagram",
+          "done": false,
+          "hint": "Read design_spec.pdf sections 1-3; new KiCad project, sheets, J1 and the power block"
+        },
+        {
+          "id": "ci-w7-8-t3",
+          "text": "M07 Day 2 · 7.2 KiCad schematic workflow",
+          "done": false,
+          "hint": "IR and open-drain blocks drawn"
+        },
+        {
+          "id": "ci-w7-8-t4",
+          "text": "M07 Day 3 · 7.3 The schematic (first half)",
+          "done": false,
+          "hint": "Level shifter, differential blocks; ERC clean; design review checklist"
+        },
+        {
+          "id": "ci-w7-8-t5",
+          "text": "M07 Day 4 · 7.3 The schematic (second half), BOM",
+          "done": false,
+          "hint": "Footprints checked against real parts in the lab cabinet (or datasheets)"
+        },
+        {
+          "id": "ci-w7-8-t6",
+          "text": "M07 Day 5 · 7.4 Layout: outline, placement",
+          "done": false,
+          "hint": "Layout review checklist"
+        },
+        {
+          "id": "ci-w7-8-t7",
+          "text": "M07 Day 6 · 7.4 Layout: routing, planes, silkscreen",
+          "done": false,
+          "hint": "Order the PCB; Vivado block design + bitstream for JA; Project stages T1, T2 in bringup.c; make test"
+        },
+        {
+          "id": "ci-w7-8-t8",
+          "text": "M07 Day 7 · 7.5 DRC, fab outputs, ordering",
+          "done": false,
+          "hint": "Lab preparation: printed checklists, MATLAB dry run"
+        },
+        {
+          "id": "ci-w7-8-t9",
+          "text": "M07 Wait · Fab and shipping wait",
+          "done": false
+        },
+        {
+          "id": "ci-w7-8-t10",
+          "text": "M07 Day 8 · 7.6 Soldering, 7.7 Bring-up",
+          "done": false
+        },
+        {
+          "id": "ci-w7-8-t11",
+          "text": "M07 Lab · Soldering + bring-up session at school (about 4 h)",
+          "done": false
+        },
+        {
+          "id": "ci-w7-8-t12",
+          "text": "M07 After · After-lab: bringup_report, lab questions, a short board report",
+          "done": false
+        },
+        {
+          "id": "ci-w7-8-t13",
+          "text": "M07: answer every Check on paper, then compare",
+          "done": false,
+          "ref": "7 - Capstone KiCad Breakout/Answers.pdf"
+        },
+        {
+          "id": "ci-w7-8-t14",
+          "text": "M07 commsniff: bringup: test program for your own board",
+          "done": false,
+          "hint": "Write the TODO (you) parts; open solution/ only when stuck or done.",
+          "ref": "7 - Capstone KiCad Breakout/Project_Guide.pdf"
+        }
+      ]
+    }
+  ]
+}

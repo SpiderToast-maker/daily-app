@@ -1,0 +1,71 @@
+{
+  "00": { "name": "Physical layer", "folder": "0 - Physical Layer", "pdf": "Physical Layer.pdf", "tool": "measure: frequency, duty cycle, levels, rise time", "rows": [
+    {"day": "1", "lessons": "0.1 Logic levels; KiCad basics steps 1-5", "also": "Build the project, Stage 0 (run gen_square, measure)"},
+    {"day": "2", "lessons": "0.2 Schmitt trigger; 0.3 Push-pull vs open-drain", "also": "Stage 1: TODO 2 (noise margins)"},
+    {"day": "3", "lessons": "0.4 Pull-up and pull-down; 0.5 Rise time", "also": "Stage 2: TODO 1 (rise and fall time)"},
+    {"day": "4", "lessons": "0.6 How bits move; KiCad basics steps 6-9", "also": "Lab Phase 1: KiCad drawings, MATLAB test run, predictions"},
+    {"day": "Lab", "lessons": "Lab Phase 2 at school (parts A-E)", "also": "Save scope CSVs and myDAQ files to the USB stick"},
+    {"day": "5", "lessons": "Lab Phase 3 at home", "also": "Stage 3-4: your own captures through measure and MATLAB"}
+  ]},
+  "01": { "name": "UART", "folder": "1 - UART", "pdf": "01_UART.pdf", "tool": "gen_uart, decode_uart, termios terminal", "rows": [
+    {"day": "1", "lessons": "1.1 Asynchronous serial, 1.2 The frame", "also": "Project guide stage 0: make, generate and decode 'A'"},
+    {"day": "2", "lessons": "1.3 Baud-rate error budget", "also": "Project stage 1 (parity); sweep gen_uart -e"},
+    {"day": "3", "lessons": "1.4 Wiring and levels, 1.5 Flow control, break, errors", "also": "Lab prep: draw the Lab circuits in KiCad, run ERC"},
+    {"day": "4", "lessons": "1.6 termios, 1.7 AXI UART Lite on the PYNQ", "also": "Lab prep: Vivado block design, MATLAB dry run, printed checklist"},
+    {"day": "Lab", "lessons": "Lab session at school, parts A-E (about 3 h)", "also": ""},
+    {"day": "5", "lessons": "Review", "also": "After-lab analysis in MATLAB and C, lab questions; project stage 2 (auto-baud)"}
+  ]},
+  "02": { "name": "I2C", "folder": "2 - I2C", "pdf": "02_I2C.pdf", "tool": "gen_i2c, decode_i2c, PYNQ I2C bit-banger + software slave", "rows": [
+    {"day": "1", "lessons": "2.1 Open drain and pull-ups, 2.2 START and STOP", "also": "Project stage 0: make, decode the examples"},
+    {"day": "2", "lessons": "2.3 Address, R/W, ACK, 2.4 Register read with Sr", "also": "Project stage 1: repeated START in decode_i2c"},
+    {"day": "3", "lessons": "2.5 Speed, rise time, pull-up sizing", "also": "MATLAB: i2c_rise_analysis on examples/rise"},
+    {"day": "4", "lessons": "2.6 Clock stretching, 2.7 Things that go wrong", "also": ""},
+    {"day": "5", "lessons": "2.8 Bit-banging I2C on the PYNQ", "also": "Project stage 2: i2c_read_regs, run it on two buses; Lab prep: KiCad schematic, Vivado block design, printed checklist"},
+    {"day": "Lab", "lessons": "Lab session at school, parts A-D (about 3.5 h)", "also": ""},
+    {"day": "6", "lessons": "Review", "also": "After-lab analysis in MATLAB and C, lab questions; project stage 3"}
+  ]},
+  "03": { "name": "SPI", "folder": "3 - SPI", "pdf": "03_SPI.pdf", "tool": "gen_spi, decode_spi, PYNQ SPI bit-banger + simulated ADC", "rows": [
+    {"day": "1", "lessons": "3.1 Two shift registers in a ring, 3.2 The four signals", "also": "Project stage 0: make, decode flash_id_mode0.csv"},
+    {"day": "2", "lessons": "3.3 The four modes", "also": "Project stage 1 (TODO #1, #2: all modes in the decoder), exercise W, mystery capture"},
+    {"day": "3", "lessons": "3.4 Transactions, 3.5 Several devices", "also": "Project stage 2 (TODO #3: mcp3008_read); trace and decode your own transfers; Lab prep: KiCad schematic + ERC, Vivado block design, MATLAB dry run, printed checklist"},
+    {"day": "4", "lessons": "3.6 MISO tri-state, 3.7 Speed and wires, 3.8 UART vs I2C vs SPI", "also": ""},
+    {"day": "Lab", "lessons": "Lab session at school, parts A-D (about 3 h)", "also": ""},
+    {"day": "5", "lessons": "Review", "also": "After-lab analysis in MATLAB and C, lab questions, skew exercise, all Checks once more"}
+  ]},
+  "04": { "name": "Signal integrity", "folder": "4 - Signal Integrity", "pdf": "04_Signal_Integrity.pdf", "tool": "bounce: transmission-line simulator", "rows": [
+    {"day": "1", "lessons": "4.1 When a wire becomes a transmission line, 4.2 Z0, reflections, ringing", "also": "Project stage 0: make, crit_length, bounce; draw one lattice by hand"},
+    {"day": "2", "lessons": "4.3 Termination, 4.4 Return current and ground", "also": "Project stage 1: sweep_rs() in bounce.c"},
+    {"day": "3", "lessons": "4.5 Crosstalk, 4.6 Decoupling and ground bounce, 4.7 Level shifting", "also": "Lab prep: KiCad schematic, predictions with bounce, MATLAB dry run, printed checklist"},
+    {"day": "Lab", "lessons": "Lab session at school, parts A-E (about 3.5 h)", "also": ""},
+    {"day": "4", "lessons": "4.8 ESD and connector protection, 4.9 KiCad PCB checklist", "also": "After-lab analysis (MATLAB, C), lab questions; project stage 2: count_logic_edges()"}
+  ]},
+  "05": { "name": "RS-485 & CAN", "folder": "5 - RS485 CAN", "pdf": "05_RS485_CAN.pdf", "tool": "CAN frame builder, decoder, arbitration on PYNQ nodes", "rows": [
+    {"day": "1", "lessons": "5.1 Single-ended vs differential, common mode; 5.2 RS-485 electrical layer", "also": "Project stage 0: make, make_diff_example, cmrr_analysis on the examples, modbus_crc exercises"},
+    {"day": "2", "lessons": "5.3 RS-485 in practice: duplex, DE/RE, UART, Modbus RTU; 5.4 CAN physical layer", "also": "Project stage 1: TODO #1 (CRC-15); arbitration_sim scenarios"},
+    {"day": "3", "lessons": "5.5 Arbitration; 5.6 The CAN 2.0A frame and CRC-15", "also": "Project stage 2: TODO #2 (destuffing); decode_can on the fault captures"},
+    {"day": "4", "lessons": "5.7 Bit stuffing; 5.8 Bit timing", "also": "Lab prep: KiCad schematics + ERC, MATLAB/C dry run, printed checklist"},
+    {"day": "Lab", "lessons": "Lab session at school, parts A-C (about 3.5 h)", "also": ""},
+    {"day": "5", "lessons": "5.9 Errors and fault confinement; 5.10 CAN FD, EtherCAT and bring-up mistakes", "also": "After-lab analysis (MATLAB, C), lab questions, all Checks once more"}
+  ]},
+  "06": { "name": "USB, Ethernet, EtherCAT, MIPI (overview)", "folder": "6 - Overview USB Ethernet EtherCAT MIPI", "pdf": "06_Overview.pdf", "tool": "usb_desc: USB descriptor parser", "rows": [
+    {"day": "1", "lessons": "6.1 USB physical layer, 6.2 Enumeration and descriptors", "also": "Project stage 0 (run usb_desc on the examples); Lab part A on your Mac"},
+    {"day": "2", "lessons": "6.3 USB-C, bridges, ESD", "also": ""},
+    {"day": "3", "lessons": "6.4 Ethernet, 6.5 EtherCAT and other fieldbuses", "also": "Project stages 1-2 (TODO 1, TODO 2: make check must pass)"},
+    {"day": "4", "lessons": "6.6 MIPI CSI-2, 6.7 I2S and JTAG/SWD, 6.8 Interface selection", "also": "Interface-choice exercise + interface_tradeoff.m; Lab phase 1 (KiCad, schematic reading)"},
+    {"day": "Lab", "lessons": "Lab session (about 2 h): PYNQ USB-UART/JTAG, USB host, Ethernet link, link pulses", "also": ""},
+    {"day": "After", "lessons": "Lab phase 3: flp_decode.m, lab questions", "also": ""}
+  ]},
+  "07": { "name": "Capstone: KiCad breakout board", "folder": "7 - Capstone KiCad Breakout", "pdf": "07_Capstone_KiCad.pdf", "tool": "bringup: test program for your own board", "rows": [
+    {"day": "1", "lessons": "7.1 Requirements and block diagram", "also": "Read design_spec.pdf sections 1-3; new KiCad project, sheets, J1 and the power block"},
+    {"day": "2", "lessons": "7.2 KiCad schematic workflow", "also": "IR and open-drain blocks drawn"},
+    {"day": "3", "lessons": "7.3 The schematic (first half)", "also": "Level shifter, differential blocks; ERC clean; design review checklist"},
+    {"day": "4", "lessons": "7.3 The schematic (second half), BOM", "also": "Footprints checked against real parts in the lab cabinet (or datasheets)"},
+    {"day": "5", "lessons": "7.4 Layout: outline, placement", "also": "Layout review checklist"},
+    {"day": "6", "lessons": "7.4 Layout: routing, planes, silkscreen", "also": "Order the PCB; Vivado block design + bitstream for JA; Project stages T1, T2 in bringup.c; make test"},
+    {"day": "7", "lessons": "7.5 DRC, fab outputs, ordering", "also": "Lab preparation: printed checklists, MATLAB dry run"},
+    {"day": "Wait", "lessons": "Fab and shipping wait", "also": ""},
+    {"day": "8", "lessons": "7.6 Soldering, 7.7 Bring-up", "also": ""},
+    {"day": "Lab", "lessons": "Soldering + bring-up session at school (about 4 h)", "also": ""},
+    {"day": "After", "lessons": "After-lab: bringup_report, lab questions, a short board report", "also": ""}
+  ]}
+}

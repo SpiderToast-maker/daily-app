@@ -1,0 +1,74 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  weekRange, currentWeekId, pushBack, progress, toggleTask,
+  addCourse, addWeek, addTask, editTask, deleteTask, moveTask, setStartDate,
+} from '../js/lib/courses.js';
+
+const load = f => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
+const cs = load('cs231n.json');
+const ci = load('comm-interfaces.json');
+const wk = (c, label) => c.weeks.find(w => w.label === label);
+
+test('weekRange uses start date + offset, multi-week spans', () => {
+  assert.deepEqual(weekRange(cs, wk(cs, 'P1')), { start: '2026-11-30', end: '2026-12-06' });
+  assert.deepEqual(weekRange(cs, wk(cs, 'W1')), { start: '2026-12-21', end: '2026-12-27' });
+  assert.deepEqual(weekRange(cs, wk(cs, 'W13–14')), { start: '2027-03-15', end: '2027-03-28' });
+});
+
+test('currentWeekId finds the week containing today, null before start and after end', () => {
+  assert.equal(currentWeekId(cs, '2026-12-23'), wk(cs, 'W1').id);
+  assert.equal(currentWeekId(cs, '2026-12-06'), wk(cs, 'P1').id);
+  assert.equal(currentWeekId(cs, '2027-03-27'), wk(cs, 'W13–14').id);
+  assert.equal(currentWeekId(cs, '2026-11-29'), null);
+  assert.equal(currentWeekId(cs, '2027-04-30'), null);
+});
+
+test('pushBack moves the start date by 7 days and keeps done flags', () => {
+  const t = toggleTask(cs, wk(cs, 'P1').id, wk(cs, 'P1').tasks[0].id);
+  const p = pushBack(t, 1);
+  assert.equal(p.startDate, '2026-12-07');
+  assert.equal(wk(p, 'P1').tasks[0].done, true);
+  assert.deepEqual(weekRange(p, wk(p, 'P1')), { start: '2026-12-07', end: '2026-12-13' });
+  assert.equal(cs.startDate, '2026-11-30', 'input not mutated');
+});
+
+test('progress counts done/total', () => {
+  assert.deepEqual(progress(cs), { done: 0, total: 57 });
+  const t = toggleTask(cs, wk(cs, 'W2').id, wk(cs, 'W2').tasks[1].id);
+  assert.deepEqual(progress(t), { done: 1, total: 57 });
+  assert.deepEqual(progress(toggleTask(t, wk(cs, 'W2').id, wk(cs, 'W2').tasks[1].id)), { done: 0, total: 57 });
+});
+
+test('course/week/task CRUD', () => {
+  let c = addCourse('Math 1', '2027-02-01');
+  assert.equal(c.name, 'Math 1');
+  assert.equal(c.weeks.length, 0);
+  c = addWeek(c, 'Limits');
+  c = addWeek(c, 'Derivatives');
+  assert.deepEqual(c.weeks.map(w => [w.label, w.offsetWeeks]), [['W1', 0], ['W2', 1]]);
+  const w = c.weeks[0].id;
+  c = addTask(c, w, { text: 'Exercises 1-10' });
+  c = addTask(c, w, { text: 'Read ch 2', hint: 'skim', ref: 'https://x.y' });
+  const [a, b] = c.weeks[0].tasks;
+  c = editTask(c, w, b.id, { text: 'Read chapter 2' });
+  assert.equal(c.weeks[0].tasks[1].text, 'Read chapter 2');
+  c = moveTask(c, w, b.id, -1);
+  assert.deepEqual(c.weeks[0].tasks.map(t => t.id), [b.id, a.id]);
+  c = deleteTask(c, w, a.id);
+  assert.equal(c.weeks[0].tasks.length, 1);
+  assert.equal(setStartDate(c, '2027-02-08').startDate, '2027-02-08');
+});
+
+test('seed sanity: CS231n 16 weeks, CI 7 weeks, every task has text', () => {
+  assert.equal(cs.weeks.length, 16);
+  assert.equal(ci.weeks.length, 7);
+  assert.equal(ci.startDate, '2026-12-07');
+  assert.equal(wk(ci, 'W7–8').spanWeeks, 2);
+  for (const c of [cs, ci]) for (const w of c.weeks) {
+    assert.ok(w.tasks.length > 0, `${c.id} ${w.label} has tasks`);
+    for (const t of w.tasks) assert.ok(t.text && t.id && t.done === false);
+  }
+  assert.equal(wk(cs, 'P2').warning, 'Math 1 midterm on Dec 9: light week');
+});
