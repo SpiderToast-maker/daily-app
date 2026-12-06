@@ -1,5 +1,5 @@
 // App entry: holds the current profile's state, saves it, renders the current tab.
-import { loadState, saveState, backupOverdue } from './lib/store.js';
+import { loadState, saveState } from './lib/store.js';
 import { loadProfiles, saveProfiles, currentProfile } from './lib/profiles.js';
 import { h } from './ui/dom.js';
 import * as gym from './ui/gym.js';
@@ -74,9 +74,6 @@ export function render() {
     b.classList.toggle('active', b.dataset.tab === tab);
   }
   view.replaceChildren();
-  if (backupOverdue(state) && (state.sessions.length || state.events.length || state.study.sessions.length)) {
-    view.append(h('button.banner', { onclick: () => navigate('settings') }, 'Back up your data: last backup was over 2 weeks ago (or never). Tap here.'));
-  }
   const root = h('section.screen');
   view.append(root);
   screens[tab].render(root);
