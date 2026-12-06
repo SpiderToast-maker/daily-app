@@ -60,7 +60,7 @@ function renderCourse(root, c) {
         h('span.lbl', {}, w.label),
         h('span.grow', {}, h('div', {}, w.title), h('div.small.muted', {}, fmtRange(weekRange(c, w)), w.id === cur ? ' · this week' : '')),
         h('span.small.muted', {}, `${done}/${w.tasks.length}`)),
-      w.warning ? h('div.warn', {}, '⚠ ', w.warning) : null,
+      w.warning ? h('div.warn', {}, w.warning) : null,
       w.tasks.map((t, i) => taskRow(c, w, t, i)),
       h('div.row', { style: { padding: '6px 14px 10px' } },
         h('button.link', { onclick: () => editTaskSheet(c, w, null) }, '+ Task'),

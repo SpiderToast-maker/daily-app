@@ -106,7 +106,7 @@ function renderWeek(root, s) {
 function showEvent(e) {
   openSheet(e.title, close => h('div', {},
     h('p', {}, fmtDay(e.start), ' · ', e.allDay ? 'All day' : `${fmtTime(e.start)}–${fmtTime(e.end)}`),
-    e.location ? h('p', {}, '📍 ', e.location) : null,
+    e.location ? h('p', {}, e.location) : null,
     e.notes ? h('p.notes.muted', {}, e.notes) : null,
     h('p.small.muted', {}, e.source === 'timeedit' ? 'From TimeEdit' : 'Your event'),
     e.source === 'timeedit'

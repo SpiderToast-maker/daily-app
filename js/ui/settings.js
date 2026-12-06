@@ -63,7 +63,7 @@ export function splitsEditor(s) {
       h('input.grow', { value: sp.name, onchange: e => { const v = e.target.value.trim(); if (v) update(x => renameSplit(x, sp.id, v)); } }),
       h('button.icon', { disabled: i === 0, onclick: () => update(x => moveSplit(x, sp.id, -1)), 'aria-label': 'Move up' }, '↑'),
       h('button.icon', { disabled: i === s.splits.length - 1, onclick: () => update(x => moveSplit(x, sp.id, 1)), 'aria-label': 'Move down' }, '↓'),
-      h('button.icon', { onclick: () => { if (confirm(`Delete "${sp.name}"? Past sessions keep their name.`)) update(x => deleteSplit(x, sp.id)); }, 'aria-label': 'Delete' }, '🗑'))),
+      h('button.icon', { onclick: () => { if (confirm(`Delete "${sp.name}"? Past sessions keep their name.`)) update(x => deleteSplit(x, sp.id)); }, 'aria-label': 'Delete' }, '✕'))),
     h('button.link', { onclick: () => { const n = prompt('New split day name'); if (n?.trim()) update(x => addSplit(x, n.trim())); } }, '+ Add split day'));
 }
 

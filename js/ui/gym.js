@@ -201,7 +201,7 @@ function showDay(key) {
         x.note ? h('div', { style: { marginTop: '4px' } }, x.note) : null,
         h('div.row', { style: { marginTop: '6px' } },
           h('button.link', { onclick: () => { close(); editSession(x); } }, 'Edit'),
-          h('button.link', { style: { color: 'var(--danger)' }, onclick: () => { if (confirm('Delete this session?')) { close(); update(s => deleteSession(s, x.id)); } } }, 'Delete'))))
+          h('button.link', { onclick: () => { if (confirm('Delete this session?')) { close(); update(s => deleteSession(s, x.id)); } } }, 'Delete'))))
         : h('p.muted', {}, 'No gym this day.'),
       h('button.btn.block', { onclick: () => { close(); editSession(null, new Date(Y, M - 1, D, 18)); } }, '+ Add a session for this day'));
   });
