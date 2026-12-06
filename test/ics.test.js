@@ -64,3 +64,17 @@ test('TimeEdit noise is cleaned: "View this schedule" and "ID" lines removed, mu
   assert.equal(e.location, 'Auditorium 06, Stream');
   assert.equal(e.notes, 'Docent: Das\nStudentset: BC');
 });
+
+test('re-import keeps TimeEdit events you edited and skips their fresh copy', () => {
+  const imported = [
+    { uid: 'U1', title: 'Lecture', start: '2026-12-07T07:45:00.000Z', end: '2026-12-07T09:30:00.000Z' },
+    { uid: 'U1', title: 'Lecture', start: '2026-12-14T07:45:00.000Z', end: '2026-12-14T09:30:00.000Z' },
+  ];
+  const first = mergeImported([], imported);
+  assert.equal(first[0].origStart, '2026-12-07T07:45:00.000Z');
+  const edited = first.map((e, i) => (i === 0 ? { ...e, title: 'Lecture (moved)', start: '2026-12-07T10:00:00.000Z', edited: true } : e));
+  const again = mergeImported(edited, imported);
+  assert.equal(again.length, 2);
+  assert.ok(again.some(e => e.title === 'Lecture (moved)'));
+  assert.equal(again.filter(e => e.title === 'Lecture').length, 1);
+});

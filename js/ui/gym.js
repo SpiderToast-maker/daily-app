@@ -1,6 +1,6 @@
 import { getState, update } from '../app.js';
 import {
-  startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats,
+  startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats, rangeStats,
   shortcutUrl, buildIcs, localDayKey, updateSession, deleteSession, addManualSession,
 } from '../lib/gym.js';
 import { h, openSheet, toast, fmtTime, fmtDuration, fmtClock, fmtDay, toLocalInput, fromLocalInput } from './dom.js';
@@ -8,7 +8,8 @@ import { splitsEditor } from './settings.js';
 
 const DURATIONS = [45, 60, 75, 90];
 let view = 'main';              // 'main' | 'calendar'
-let shownMonth = null;          // {y, m} of the history calendar
+let shownMonth = null;          // {y, m} of the history calendar (last month of the range)
+let range = 1;                  // months shown: 1 | 3 | 6 | 12 (12 = calendar year)
 let ticker = null;
 let overdueSheet = null;
 let dismissedFor = null;        // expectedEnd value the user already answered for
@@ -187,13 +188,41 @@ function renderCalendar(root, s) {
   const now = new Date();
   if (!shownMonth) shownMonth = { y: now.getFullYear(), m: now.getMonth() };
   const { y, m } = shownMonth;
-  const stats = monthStats(s.sessions, y, m);
+  const go = (yy, mm) => { const d = new Date(yy, mm, 1); shownMonth = { y: d.getFullYear(), m: d.getMonth() }; update(x => x); };
+  const setRange = r => { range = r; update(x => x); };
+  // First month of the range: the year's January, or (range - 1) months before the shown month.
+  const from = range === 12 ? new Date(y, 0, 1) : new Date(y, m - range + 1, 1);
+  const to = new Date(from.getFullYear(), from.getMonth() + range - 1, 1);
+  const stats = rangeStats(s.sessions, from.getFullYear(), from.getMonth(), range);
   const byDay = sessionsByDay(s.sessions);
-  const first = new Date(y, m, 1);
-  const lead = (first.getDay() + 6) % 7; // Monday first
-  const days = new Date(y, m + 1, 0).getDate();
   const todayKey = localDayKey(now);
+  const step = range === 12 ? 12 : range;
+  const title = range === 1 ? from.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    : range === 12 ? String(from.getFullYear())
+    : `${from.toLocaleDateString(undefined, { month: 'short', ...(from.getFullYear() !== to.getFullYear() ? { year: 'numeric' } : {}) })} – ${to.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`;
+  const label = range === 1 ? 'this month' : range === 12 ? 'this year' : 'in these months';
 
+  root.append(
+    h('button.link', { onclick: () => { view = 'main'; update(x => x); } }, '‹ Gym'),
+    h('div.seg', {}, [[1, 'Month'], [3, '3 months'], [6, '6 months'], [12, 'Year']].map(([r, t]) =>
+      h('button', { className: range === r ? 'on' : '', onclick: () => setRange(r) }, t))),
+    h('div.row.between', {},
+      h('button.icon', { onclick: () => go(y, m - step), 'aria-label': 'Earlier' }, '‹'),
+      h('button.link', { onclick: () => go(now.getFullYear(), now.getMonth()) }, h('h2', {}, title)),
+      h('button.icon', { onclick: () => go(y, m + step), 'aria-label': 'Later' }, '›')),
+    h('p.muted.small', { style: { textAlign: 'center', margin: '2px 0 12px' } },
+      stats.count ? `${stats.count} session${stats.count > 1 ? 's' : ''} ${label} · average ${fmtDuration(stats.avgMinutes * 60e3)}` : `No sessions ${label}`),
+    range === 1 ? monthGrid(y, m, byDay, todayKey)
+      : h(`div.mini-grid${range === 12 ? '.y' : ''}`, {}, [...Array(range)].map((_, i) => {
+        const d = new Date(from.getFullYear(), from.getMonth() + i, 1);
+        return miniMonth(d.getFullYear(), d.getMonth(), byDay, todayKey, () => { range = 1; go(d.getFullYear(), d.getMonth()); });
+      })),
+    h('button.link', { style: { marginTop: '18px' }, onclick: () => openSheet('Split days', splitsEditor(getState())) }, 'Edit split days'));
+}
+
+function monthGrid(y, m, byDay, todayKey) {
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7; // Monday first
+  const days = new Date(y, m + 1, 0).getDate();
   const cells = [];
   for (const d of ['M', 'T', 'W', 'T', 'F', 'S', 'S']) cells.push(h('div.dow', {}, d));
   for (let i = 0; i < lead; i++) cells.push(h('div.day.empty'));
@@ -206,18 +235,25 @@ function renderCalendar(root, s) {
       'aria-label': went ? `${d}: gym` : String(d),
     }, String(d)));
   }
-  const go = (yy, mm) => { shownMonth = { y: yy, m: mm }; update(x => x); };
+  return h('div.cal', {}, cells);
+}
 
-  root.append(
-    h('button.link', { onclick: () => { view = 'main'; update(x => x); } }, '‹ Gym'),
-    h('div.row.between', { style: { marginTop: '12px' } },
-      h('button.icon', { onclick: () => (m === 0 ? go(y - 1, 11) : go(y, m - 1)), 'aria-label': 'Previous month' }, '‹'),
-      h('h2', {}, first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })),
-      h('button.icon', { onclick: () => (m === 11 ? go(y + 1, 0) : go(y, m + 1)), 'aria-label': 'Next month' }, '›')),
-    h('p.muted.small', { style: { textAlign: 'center', margin: '2px 0 12px' } },
-      stats.count ? `${stats.count} session${stats.count > 1 ? 's' : ''} · average ${fmtDuration(stats.avgMinutes * 60e3)}` : 'No sessions this month'),
-    h('div.cal', {}, cells),
-    h('button.link', { style: { marginTop: '18px' }, onclick: () => openSheet('Split days', splitsEditor(getState())) }, 'Edit split days'));
+// Small month for the 3 / 6 / 12 month views: squares only. Tap it to open that month.
+function miniMonth(y, m, byDay, todayKey, open) {
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push(h('span.d.empty'));
+  let n = 0;
+  for (let d = 1; d <= days; d++) {
+    const key = localDayKey(new Date(y, m, d));
+    const went = byDay.has(key);
+    if (went) n++;
+    cells.push(h('span', { className: `d${went ? ' went' : ''}${key === todayKey ? ' today' : ''}` }));
+  }
+  return h('button.mini', { onclick: open },
+    h('div.mname', {}, new Date(y, m, 1).toLocaleDateString(undefined, { month: 'short' }), n ? h('span.muted', {}, ` · ${n}`) : null),
+    h('div.mcal', {}, cells));
 }
 
 function showDay(key) {

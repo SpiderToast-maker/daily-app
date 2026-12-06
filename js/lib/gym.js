@@ -56,14 +56,15 @@ export function sessionsByDay(sessions) {
   return m;
 }
 
-export function monthStats(sessions, year, month) {
-  const inMonth = sessions.filter(s => {
-    const d = new Date(s.start);
-    return d.getFullYear() === year && d.getMonth() === month;
-  });
-  const total = inMonth.reduce((t, s) => t + (+new Date(s.end) - +new Date(s.start)), 0);
-  return { count: inMonth.length, avgMinutes: inMonth.length ? Math.round(total / inMonth.length / MIN) : 0 };
+// Count and average length of sessions in `months` months starting at (year, month).
+export function rangeStats(sessions, year, month, months = 1) {
+  const from = new Date(year, month, 1), to = new Date(year, month + months, 1);
+  const inRange = sessions.filter(s => { const d = new Date(s.start); return d >= from && d < to; });
+  const total = inRange.reduce((t, s) => t + (+new Date(s.end) - +new Date(s.start)), 0);
+  return { count: inRange.length, avgMinutes: inRange.length ? Math.round(total / inRange.length / MIN) : 0 };
 }
+
+export const monthStats = (sessions, year, month) => rangeStats(sessions, year, month, 1);
 
 export const shortcutUrl = minutes =>
   `shortcuts://run-shortcut?name=Gym%20Timer&input=text&text=${encodeURIComponent(minutes)}`;

@@ -108,20 +108,24 @@ function showEvent(e) {
     h('p', {}, fmtDay(e.start), ' · ', e.allDay ? 'All day' : `${fmtTime(e.start)}–${fmtTime(e.end)}`),
     e.location ? h('p', {}, e.location) : null,
     e.notes ? h('p.notes.muted', {}, e.notes) : null,
-    h('p.small.muted', {}, e.source === 'timeedit' ? 'From TimeEdit' : 'Your event'),
-    e.source === 'timeedit'
-      ? h('button.btn.block', { onclick: () => { close(); update(x => ({ ...x, events: x.events.map(v => (v.id === e.id ? { ...v, hidden: true } : v)) })); toast('Hidden until the next import'); } }, 'Hide this event')
-      : [
-        h('button.btn.block', { onclick: () => { close(); editEvent(e); } }, 'Edit'),
-        h('button.btn.block.danger', {
-          onclick: () => {
-            const series = e.seriesId && getState().events.filter(v => v.seriesId === e.seriesId).length > 1;
-            const all = series && confirm('Delete every week of this repeating event? (Cancel = only this one)');
-            if (!series && !confirm('Delete this event?')) return;
-            close();
-            update(x => ({ ...x, events: x.events.filter(v => (all ? v.seriesId !== e.seriesId : v.id !== e.id)) }));
-          },
-        }, 'Delete')]));
+    h('p.small.muted', {}, e.source === 'timeedit' ? (e.edited ? 'From TimeEdit, changed by you' : 'From TimeEdit') : 'Your event'),
+    h('button.btn.block', { onclick: () => { close(); editEvent(e); } }, 'Edit'),
+    h('button.btn.block.danger', {
+      onclick: () => {
+        if (e.source === 'timeedit') {
+          if (!confirm('Delete this class from your schedule?')) return;
+          close();
+          // Kept as a hidden edit so the next TimeEdit import doesn't bring it back.
+          update(x => ({ ...x, events: x.events.map(v => (v.id === e.id ? { ...v, hidden: true, edited: true, origStart: v.origStart || v.start } : v)) }));
+          return;
+        }
+        const series = e.seriesId && getState().events.filter(v => v.seriesId === e.seriesId).length > 1;
+        const all = series && confirm('Delete every week of this repeating event? (Cancel = only this one)');
+        if (!series && !confirm('Delete this event?')) return;
+        close();
+        update(x => ({ ...x, events: x.events.filter(v => (all ? v.seriesId !== e.seriesId : v.id !== e.id)) }));
+      },
+    }, 'Delete')));
 }
 
 function editEvent(e) {
@@ -139,7 +143,7 @@ function editEvent(e) {
   openSheet(e ? 'Edit event' : 'New event', close => h('div', {},
     title,
     h('label', {}, 'Date'), date,
-    h('div.row', {}, h('div.grow', {}, h('label', {}, 'Start'), t1), h('div.grow', {}, h('label', {}, 'End'), t2)),
+    e?.allDay ? null : h('div.row', {}, h('div.grow', {}, h('label', {}, 'Start'), t1), h('div.grow', {}, h('label', {}, 'End'), t2)),
     h('label', {}, 'Location'), loc,
     h('label', {}, 'Notes'), notes,
     e ? null : [h('label', {}, 'Repeat every week until (optional)'), until],
@@ -149,11 +153,17 @@ function editEvent(e) {
         if (!title.value.trim() || !date.value || !t1.value || !t2.value) { toast('Fill in title, date and times'); return; }
         const [y, m, d] = date.value.split('-').map(Number);
         const at = t => { const [hh, mm] = t.split(':').map(Number); return new Date(y, m - 1, d, hh, mm); };
-        const s0 = at(t1.value), s1 = at(t2.value);
+        const s0 = e?.allDay ? new Date(y, m - 1, d) : at(t1.value);
+        const s1 = e?.allDay ? new Date(+s0 + (+end - +start)) : at(t2.value);
         if (s1 <= s0) { toast('End must be after start'); return; }
-        const base = { title: title.value.trim(), location: loc.value.trim(), notes: notes.value.trim(), allDay: false, start: s0.toISOString(), end: s1.toISOString() };
+        const base = { title: title.value.trim(), location: loc.value.trim(), notes: notes.value.trim(), allDay: !!e?.allDay, start: s0.toISOString(), end: s1.toISOString() };
         close();
-        if (e) { update(x => ({ ...x, events: x.events.map(v => (v.id === e.id ? { ...v, ...base } : v)) })); return; }
+        if (e) {
+          // A TimeEdit class you changed is marked edited, so a later import keeps your version.
+          const mark = v => (v.source === 'timeedit' ? { edited: true, origStart: v.origStart || v.start } : {});
+          update(x => ({ ...x, events: x.events.map(v => (v.id === e.id ? { ...v, ...base, ...mark(v) } : v)) }));
+          return;
+        }
         const seriesId = until.value ? uid() : undefined;
         const list = until.value ? expandWeekly(base, until.value) : [base];
         update(x => ({ ...x, events: [...x.events, ...list.map(v => ({ ...v, id: uid(), source: 'me', hidden: false, ...(seriesId ? { seriesId } : {}) }))] }));

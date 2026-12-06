@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultState } from '../js/lib/store.js';
 import {
-  startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats,
+  startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats, rangeStats,
   shortcutUrl, buildIcs, addSplit, renameSplit, moveSplit, deleteSplit, updateSession, deleteSession, addManualSession,
 } from '../js/lib/gym.js';
 
@@ -102,4 +102,14 @@ test('stopping early with "expected" never saves an end time in the future', () 
   const s = startSession(defaultState(), 's1', 60, T0);
   const early = new Date(+T0 + min(30));
   assert.equal(stopSession(s, 'expected', early).sessions[0].end, early.toISOString());
+});
+
+test('rangeStats covers several months, crossing a year', () => {
+  let s = defaultState();
+  s = addManualSession(s, { splitId: 's1', start: new Date(2026, 10, 3, 18).toISOString(), end: new Date(2026, 10, 3, 19).toISOString(), note: '' });
+  s = addManualSession(s, { splitId: 's1', start: new Date(2026, 11, 3, 18).toISOString(), end: new Date(2026, 11, 3, 20).toISOString(), note: '' });
+  s = addManualSession(s, { splitId: 's1', start: new Date(2027, 0, 5, 18).toISOString(), end: new Date(2027, 0, 5, 19).toISOString(), note: '' });
+  s = addManualSession(s, { splitId: 's1', start: new Date(2027, 1, 5, 18).toISOString(), end: new Date(2027, 1, 5, 19).toISOString(), note: '' });
+  assert.deepEqual(rangeStats(s.sessions, 2026, 10, 3), { count: 3, avgMinutes: 80 });
+  assert.deepEqual(rangeStats(s.sessions, 2026, 11, 1), monthStats(s.sessions, 2026, 11));
 });

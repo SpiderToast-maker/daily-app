@@ -74,10 +74,15 @@ function finish(v) {
   return occ;
 }
 
+// Replace TimeEdit events with a fresh import. Events you edited stay, and their fresh copy is skipped.
+const occKey = e => `${e.uid}|${e.origStart || e.start}`;
 export function mergeImported(events, imported) {
+  const kept = events.filter(e => e.source !== 'timeedit' || e.edited);
+  const editedKeys = new Set(kept.filter(e => e.edited).map(occKey));
   return [
-    ...events.filter(e => e.source !== 'timeedit'),
-    ...imported.map(e => ({ ...e, id: uid(), source: 'timeedit', hidden: false })),
+    ...kept,
+    ...imported.filter(e => !editedKeys.has(occKey(e)))
+      .map(e => ({ ...e, id: uid(), source: 'timeedit', hidden: false, origStart: e.start })),
   ];
 }
 
