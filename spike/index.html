@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gym reminder test</title>
+<style>body{font:17px -apple-system,system-ui;padding:2rem 1.2rem;background:#111;color:#eee}button{display:block;width:100%;padding:1rem;margin:1rem 0;font-size:1.1rem;border-radius:12px;border:0}</style>
+</head><body>
+<h1>Reminder test</h1>
+<p>Add this page to your Home Screen, open it from the icon, then try each button and lock the phone.</p>
+<button id="sc">Run Shortcut “Gym Timer” (1 min)</button>
+<button id="ics">Calendar alarm in 2 min</button>
+<script>
+const pad=n=>String(n).padStart(2,'0');
+const icsDate=d=>`${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+document.getElementById('sc').onclick=()=>{location.href='shortcuts://run-shortcut?name=Gym%20Timer&input=text&text=1'};
+document.getElementById('ics').onclick=()=>{
+  const end=new Date(Date.now()+120000), now=new Date();
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daily//EN','BEGIN:VEVENT',`UID:spike-${now.getTime()}@daily`,`DTSTAMP:${icsDate(now)}`,`DTSTART:${icsDate(end)}`,`DTEND:${icsDate(end)}`,'SUMMARY:Stop gym timer','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Stop gym timer','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='gym.ics';a.click();
+};
+</script></body></html>
