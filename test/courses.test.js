@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   weekRange, currentWeekId, pushBack, progress, toggleTask,
-  addCourse, addWeek, addTask, editTask, deleteTask, moveTask, setStartDate,
+  addCourse, addWeek, addTask, editTask, deleteTask, moveTask, setStartDate, nextWeekId,
 } from '../js/lib/courses.js';
 
 const load = f => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
@@ -71,4 +71,14 @@ test('seed sanity: CS231n 16 weeks, CI 7 weeks, every task has text', () => {
     for (const t of w.tasks) assert.ok(t.text && t.id && t.done === false);
   }
   assert.equal(wk(cs, 'P2').warning, 'Math 1 midterm on Dec 9: light week');
+});
+
+test('nextWeekId finds the first week that starts after today (gaps and before start), null when finished', () => {
+  const c = { startDate: '2026-11-09', weeks: [
+    { id: 'a', offsetWeeks: 4, spanWeeks: 1, tasks: [] },
+    { id: 'b', offsetWeeks: 8, spanWeeks: 1, tasks: [] },
+  ] };
+  assert.equal(nextWeekId(c, '2026-12-06'), 'a');
+  assert.equal(nextWeekId(c, '2026-12-20'), 'b');
+  assert.equal(nextWeekId(c, '2027-01-20'), null);
 });

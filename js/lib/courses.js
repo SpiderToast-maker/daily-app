@@ -25,6 +25,15 @@ export function currentWeekId(course, today = todayLocal()) {
   return null;
 }
 
+export function nextWeekId(course, today = todayLocal()) {
+  let best = null;
+  for (const w of course.weeks) {
+    const r = weekRange(course, w);
+    if (r.start > today && (!best || r.start < best.start)) best = { id: w.id, start: r.start };
+  }
+  return best ? best.id : null;
+}
+
 export const setStartDate = (course, startDate) => ({ ...course, startDate });
 export const pushBack = (course, weeks = 1) => setStartDate(course, addDays(course.startDate, 7 * weeks));
 

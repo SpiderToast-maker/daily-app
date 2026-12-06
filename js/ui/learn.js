@@ -1,7 +1,7 @@
 import { getState, update } from '../app.js';
 import {
   weekRange, currentWeekId, pushBack, progress, toggleTask, addCourse, addWeek, editWeek, deleteWeek,
-  addTask, editTask, deleteTask, moveTask, setStartDate, todayLocal,
+  addTask, editTask, deleteTask, moveTask, setStartDate, todayLocal, nextWeekId,
 } from '../lib/courses.js';
 import { h, openSheet, toast } from './dom.js';
 
@@ -26,9 +26,10 @@ function renderList(root, s) {
   for (const c of s.courses) {
     const p = progress(c);
     const cw = c.weeks.find(w => w.id === currentWeekId(c, todayLocal()));
+    const nw = cw ? null : c.weeks.find(w => w.id === nextWeekId(c, todayLocal()));
     root.append(h('button.card', { style: { display: 'block', width: '100%', textAlign: 'left' }, onclick: () => { openCourseId = c.id; openWeeks = null; scrollPending = true; update(x => x); window.scrollTo(0, 0); } },
       h('div.row.between', {}, h('strong', {}, c.name), h('span.muted.small', {}, `${p.done}/${p.total}`)),
-      h('div.small.muted', {}, cw ? `Now: ${cw.label} · ${cw.title}` : (todayLocal() < c.startDate ? `Starts ${fmtRange({ start: c.startDate, end: c.startDate }).split(' – ')[0]}` : 'Plan finished')),
+      h('div.small.muted', {}, cw ? `Now: ${cw.label} · ${cw.title}` : nw ? `Next: ${nw.label} · ${nw.title}, from ${fmtRange(weekRange(c, nw)).split(' – ')[0]}` : 'Plan finished'),
       h('div.progress', {}, h('div', { style: { width: `${p.total ? (100 * p.done) / p.total : 0}%` } }))));
   }
   if (!s.courses.length) root.append(h('p.muted', {}, 'No courses yet.'));
