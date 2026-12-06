@@ -17,6 +17,6 @@ document.getElementById('sc').onclick=()=>{location.href='shortcuts://run-shortc
 document.getElementById('ics').onclick=()=>{
   const end=new Date(Date.now()+120000), now=new Date();
   const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daily//EN','BEGIN:VEVENT',`UID:spike-${now.getTime()}@daily`,`DTSTAMP:${icsDate(now)}`,`DTSTART:${icsDate(end)}`,`DTEND:${icsDate(end)}`,'SUMMARY:Stop gym timer','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Stop gym timer','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n';
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='gym.ics';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.click();
 };
 </script></body></html>
