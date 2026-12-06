@@ -47,3 +47,17 @@ test('backupOverdue: null, 15 days old -> true; 13 days old -> false', () => {
 test('uid returns distinct strings', () => {
   assert.notEqual(uid(), uid());
 });
+
+test('corrupt saved data is kept aside in daily.v1.corrupt before falling back', () => {
+  const st = fakeStorage({ 'daily.v1': '{broken' });
+  loadState(st);
+  assert.equal(st.getItem('daily.v1.corrupt'), '{broken');
+});
+
+test('loadState coerces non-array events/courses so the screens cannot crash', () => {
+  const s = defaultState();
+  const raw = JSON.stringify({ ...s, events: null, courses: 'x' });
+  const out = loadState(fakeStorage({ 'daily.v1': raw }));
+  assert.deepEqual(out.events, []);
+  assert.deepEqual(out.courses, []);
+});

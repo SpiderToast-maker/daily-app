@@ -60,13 +60,15 @@ export const toLocalInput = d => { const x = new Date(d); return `${x.getFullYea
 export const fromLocalInput = s => new Date(s).toISOString();
 
 // Save a text file: share sheet on iPhone when available, else a download link.
+// Returns false when the user cancelled the share sheet.
 export async function saveFile(name, text, type) {
   const file = new File([text], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
   }
   const a = h('a', { href: URL.createObjectURL(file), download: name });
   document.body.append(a); a.click(); a.remove();
+  return true;
 }
 
 export function pickFile(accept) {

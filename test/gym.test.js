@@ -97,3 +97,9 @@ test('sessionsByDay groups by local date; update and delete session', () => {
   s = deleteSession(s, id);
   assert.equal(s.sessions.length, 0);
 });
+
+test('stopping early with "expected" never saves an end time in the future', () => {
+  const s = startSession(defaultState(), 's1', 60, T0);
+  const early = new Date(+T0 + min(30));
+  assert.equal(stopSession(s, 'expected', early).sessions[0].end, early.toISOString());
+});

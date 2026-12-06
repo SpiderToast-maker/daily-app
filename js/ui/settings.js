@@ -70,9 +70,10 @@ export function splitsEditor(s) {
 async function doExport() {
   const now = new Date();
   const name = `daily-backup-${now.toISOString().slice(0, 10)}.json`;
-  update(x => ({ ...x, settings: { ...x.settings, lastBackupAt: now.toISOString() } }), { render: false });
-  await saveFile(name, exportBackup(getState()), 'application/json');
-  update(x => x);
+  const snapshot = { ...getState(), settings: { ...getState().settings, lastBackupAt: now.toISOString() } };
+  if (!(await saveFile(name, exportBackup(snapshot), 'application/json'))) return;
+  update(x => ({ ...x, settings: { ...x.settings, lastBackupAt: now.toISOString() } }));
+  toast('Backup saved');
 }
 
 async function doImport() {

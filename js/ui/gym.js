@@ -29,8 +29,8 @@ function armReminder(active) {
     location.href = shortcutUrl(minutes);
   } else {
     const url = URL.createObjectURL(new Blob([buildIcs(active)], { type: 'text/calendar' }));
-    const a = h('a', { href: url });
-    document.body.append(a); a.click(); a.remove();
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60e3);
     toast(`Tap "Add" so your phone reminds you at ${fmtTime(active.expectedEnd)}`, 4000);
   }
 }
@@ -87,7 +87,7 @@ function renderRunning(root, s) {
     h('input', {
       placeholder: 'Short description (optional), e.g. heavy bench, short on time',
       value: a.note, maxLength: 120,
-      onchange: e => update(x => setActiveNote(x, e.target.value.trim()), { render: false }),
+      oninput: e => update(x => setActiveNote(x, e.target.value.trim()), { render: false }),
     }),
     h('div.row', { style: { marginTop: '10px' } },
       h('button.btn.primary.grow', { onclick: () => showStop() }, 'Stop'),
@@ -108,7 +108,7 @@ function stopButtons(close) {
   const at = h('input', { type: 'time', value: fmtTime(a.expectedEnd), style: { width: 'auto' } });
   return [
     h('button.btn.primary.block', { onclick: () => { close(); stopWith('now'); } }, `Done, stop now (${fmtTime(new Date())})`),
-    h('button.btn.block', { onclick: () => { close(); stopWith('expected'); } }, `I left at ${fmtTime(a.expectedEnd)}`),
+    isOverdue(a, new Date()) ? h('button.btn.block', { onclick: () => { close(); stopWith('expected'); } }, `I left at ${fmtTime(a.expectedEnd)}`) : null,
     h('div.row', {}, h('span.grow', {}, 'I left at'), at,
       h('button.btn', {
         onclick: () => {

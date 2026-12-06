@@ -1,5 +1,5 @@
 // App entry: holds state, saves it, renders the current tab.
-import { loadState, saveState, backupOverdue, KEY } from './lib/store.js';
+import { loadState, saveState, backupOverdue } from './lib/store.js';
 import { h } from './ui/dom.js';
 import * as gym from './ui/gym.js';
 import * as schedule from './ui/schedule.js';
@@ -43,10 +43,13 @@ export function render() {
 }
 
 async function start() {
-  const firstRun = !localStorage.getItem(KEY);
   state = loadState();
-  if (firstRun) {
-    try { state = { ...state, courses: await loadSeedCourses() }; } catch { /* offline first run: courses stay empty */ }
+  // Seed the two course plans until it has worked once (first run offline, or data was unreadable).
+  if (!state.settings.seeded && !state.courses.length) {
+    try { state = { ...state, courses: await loadSeedCourses(), settings: { ...state.settings, seeded: true } }; } catch { /* retry next launch */ }
+    saveState(state);
+  } else if (!state.settings.seeded) {
+    state = { ...state, settings: { ...state.settings, seeded: true } };
     saveState(state);
   }
   document.querySelector('nav').addEventListener('click', e => {

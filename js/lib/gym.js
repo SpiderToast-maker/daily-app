@@ -37,7 +37,7 @@ export function setActiveNote(state, note) {
 export function stopSession(state, mode, now = new Date()) {
   const a = state.activeSession;
   if (!a) return state;
-  const end = mode === 'now' ? now : mode === 'expected' ? new Date(a.expectedEnd) : new Date(mode);
+  const end = mode === 'now' ? now : mode === 'expected' ? new Date(Math.min(+new Date(a.expectedEnd), +now)) : new Date(mode);
   const session = { id: a.id, splitId: a.splitId, splitName: a.splitName, start: a.startedAt, end: iso(end), note: a.note };
   return { ...state, activeSession: null, sessions: [...state.sessions, session] };
 }

@@ -27,17 +27,27 @@ function isState(o) {
   return o && typeof o === 'object' && o.version === 1 && Array.isArray(o.splits) && Array.isArray(o.sessions);
 }
 
+function normalize(o) {
+  const d = defaultState();
+  const arr = (v, dv) => (Array.isArray(v) ? v : dv);
+  return {
+    ...d, ...o,
+    splits: arr(o.splits, d.splits), sessions: arr(o.sessions, []), events: arr(o.events, []), courses: arr(o.courses, []),
+    activeSession: o.activeSession && typeof o.activeSession === 'object' ? o.activeSession : null,
+    settings: { ...d.settings, ...(o.settings && typeof o.settings === 'object' ? o.settings : {}) },
+  };
+}
+
 export function loadState(storage = globalThis.localStorage) {
+  const raw = storage.getItem(KEY);
+  if (!raw) return defaultState();
   try {
-    const raw = storage.getItem(KEY);
-    if (!raw) return defaultState();
     const o = JSON.parse(raw);
-    if (!isState(o)) return defaultState();
-    const d = defaultState();
-    return { ...d, ...o, settings: { ...d.settings, ...o.settings } };
-  } catch {
-    return defaultState();
-  }
+    if (isState(o)) return normalize(o);
+  } catch { /* fall through */ }
+  // Keep the unreadable copy so it can be recovered by hand; it is never overwritten by saveState.
+  try { storage.setItem(KEY + '.corrupt', raw); } catch { /* storage full */ }
+  return defaultState();
 }
 
 export function saveState(state, storage = globalThis.localStorage) {
@@ -52,8 +62,7 @@ export function importBackup(text) {
   let o;
   try { o = JSON.parse(text); } catch { throw new Error('Not a Daily backup'); }
   if (!isState(o)) throw new Error('Not a Daily backup');
-  const d = defaultState();
-  return { ...d, ...o, settings: { ...d.settings, ...o.settings } };
+  return normalize(o);
 }
 
 export function backupOverdue(state, now = new Date()) {

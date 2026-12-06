@@ -6,6 +6,8 @@ import {
 import { h, openSheet, toast } from './dom.js';
 
 let openCourseId = null;
+let openWeeks = null;      // Set of week ids the user has open on this course page
+let scrollPending = false; // scroll to the current week once, when the course is entered
 
 const fmtRange = r => {
   const f = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
@@ -24,7 +26,7 @@ function renderList(root, s) {
   for (const c of s.courses) {
     const p = progress(c);
     const cw = c.weeks.find(w => w.id === currentWeekId(c, todayLocal()));
-    root.append(h('button.card', { style: { display: 'block', width: '100%', textAlign: 'left' }, onclick: () => { openCourseId = c.id; update(x => x); window.scrollTo(0, 0); } },
+    root.append(h('button.card', { style: { display: 'block', width: '100%', textAlign: 'left' }, onclick: () => { openCourseId = c.id; openWeeks = null; scrollPending = true; update(x => x); window.scrollTo(0, 0); } },
       h('div.row.between', {}, h('strong', {}, c.name), h('span.muted.small', {}, `${p.done}/${p.total}`)),
       h('div.small.muted', {}, cw ? `Now: ${cw.label} · ${cw.title}` : (todayLocal() < c.startDate ? `Starts ${fmtRange({ start: c.startDate, end: c.startDate }).split(' – ')[0]}` : 'Plan finished')),
       h('div.progress', {}, h('div', { style: { width: `${p.total ? (100 * p.done) / p.total : 0}%` } }))));
@@ -42,6 +44,7 @@ function renderList(root, s) {
 
 function renderCourse(root, c) {
   const cur = currentWeekId(c, todayLocal());
+  if (!openWeeks) openWeeks = new Set(cur ? [cur] : []);
   const start = h('input', { type: 'date', value: c.startDate, style: { width: 'auto' }, onchange: e => e.target.value && updateCourse(c.id, x => setStartDate(x, e.target.value)) });
   root.append(
     h('button.link', { onclick: () => { openCourseId = null; update(x => x); } }, '‹ Courses'),
@@ -55,7 +58,7 @@ function renderCourse(root, c) {
   for (const w of c.weeks) {
     if (w.phase && w.phase !== phase) { phase = w.phase; root.append(h('div.phase', {}, phase)); }
     const done = w.tasks.filter(t => t.done).length;
-    const det = h('details', { className: `wk${w.id === cur ? ' now' : ''}`, open: w.id === cur },
+    const det = h('details', { className: `wk${w.id === cur ? ' now' : ''}`, open: openWeeks.has(w.id), ontoggle: e => { if (e.target.open) openWeeks.add(w.id); else openWeeks.delete(w.id); } },
       h('summary', {},
         h('span.lbl', {}, w.label),
         h('span.grow', {}, h('div', {}, w.title), h('div.small.muted', {}, fmtRange(weekRange(c, w)), w.id === cur ? ' · this week' : '')),
@@ -67,7 +70,7 @@ function renderCourse(root, c) {
         h('span.grow'),
         h('button.link', { onclick: () => editWeekSheet(c, w) }, 'Edit week')));
     root.append(det);
-    if (w.id === cur) requestAnimationFrame(() => det.scrollIntoView({ block: 'start' }));
+    if (w.id === cur && scrollPending) { scrollPending = false; requestAnimationFrame(() => det.scrollIntoView({ block: 'start' })); }
   }
   root.append(h('button.btn.block', { onclick: () => { const t = prompt('Week title'); if (t?.trim()) updateCourse(c.id, x => addWeek(x, t.trim())); } }, '+ Week'),
     h('button.btn.block', { onclick: () => editNotes(c) }, 'Edit notes'));
