@@ -8,7 +8,7 @@ import * as study from './ui/study.js';
 import * as schedule from './ui/schedule.js';
 import * as learn from './ui/learn.js';
 import * as settings from './ui/settings.js';
-import { topbar, lockScreen } from './ui/profiles.js';
+import { lockScreen } from './ui/profiles.js';
 
 // Sections a profile can switch on or off. Settings is always there.
 export const SECTIONS = [['gym', 'Gym'], ['study', 'Study'], ['schedule', 'Schedule'], ['learn', 'Learn']];
@@ -116,7 +116,7 @@ export function render() {
   // Each person's colour runs through the app (start button, tabs), so it is clear whose data this is.
   const accent = profileColor(profiles, profiles.current);
   document.documentElement.style.setProperty('--accent', accent);
-  view.replaceChildren(topbar());
+  view.replaceChildren();
   if (backupOverdue(state) && (state.sessions.length || state.events.length || state.study.sessions.length)) {
     view.append(h('button.banner', { onclick: () => navigate('settings') }, 'Back up your data: last backup was over 2 weeks ago (or never). Tap here.'));
   }

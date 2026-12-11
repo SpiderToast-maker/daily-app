@@ -1,4 +1,4 @@
-import { getState, update, loadSeedCourses, getProfiles, changeProfiles, unlock, SECTIONS } from '../app.js';
+import { getState, update, loadSeedCourses, getProfiles, changeProfiles, unlock, lockNow, SECTIONS } from '../app.js';
 import { exportBackup, importBackup, KEY } from '../lib/store.js';
 import { addSplit, renameSplit, moveSplit, deleteSplit } from '../lib/gym.js';
 import { renameProfile, recolorProfile, switchProfile, deleteProfile, currentProfile, profileColor, hasPin, setProfilePin, PROFILE_COLORS } from '../lib/profiles.js';
@@ -40,7 +40,8 @@ export function render(root) {
       colorPicker(PROFILE_COLORS.indexOf(profileColor(reg, reg.current)), i => changeProfiles(recolorProfile(getProfiles(), reg.current, i))),
       h('label', {}, 'PIN'),
       hasPin(reg, reg.current)
-        ? [h('p.small.muted', { style: { margin: '0 0 8px' } }, 'On. Asked when the app opens, after 5 minutes away, or when you tap Lock.'),
+        ? [h('p.small.muted', { style: { margin: '0 0 8px' } }, 'On. Asked when the app opens, after 5 minutes away, or after Lock now.'),
+          h('button.btn.primary.block', { onclick: lockNow }, 'Lock now'),
           h('div.row', {}, h('button.btn.grow', { onclick: changePin }, 'Change PIN'), h('button.btn.grow', { onclick: removePin }, 'Remove PIN'))]
         : [h('p.small.muted', { style: { margin: '0 0 8px' } }, 'Off. Anyone with this phone can open this profile.'),
           h('button.btn.block', { onclick: setPin }, 'Set PIN')],

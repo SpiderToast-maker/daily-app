@@ -1,29 +1,13 @@
-// Profile pieces shared by every screen: the coloured avatar, the name at the top, the lock screen,
+// Profile pieces: the coloured avatar, the lock screen,
 // the PIN keypad, and the sheet to add a person. Switching person happens only in Settings
 // (and on the lock screen, which has to offer a way out).
-import { getProfiles, changeProfiles, unlock, lockNow, SECTIONS } from '../app.js';
+import { getProfiles, changeProfiles, unlock, SECTIONS } from '../app.js';
 import { addProfile, switchProfile, profileColor, initials, hasPin, setProfilePin, PROFILE_COLORS } from '../lib/profiles.js';
 import { makePin, checkPin, validPin } from '../lib/pin.js';
 import { h, openSheet, toast } from './dom.js';
 
 export function avatar(p, size = '', reg = getProfiles()) {
   return h(`span.avatar${size ? `.${size}` : ''}`, { style: { background: profileColor(reg, p.id) }, 'aria-hidden': 'true' }, initials(p.name));
-}
-
-// The top of every screen: whose data this is (not a button), and "Lock" for a profile with a PIN.
-export function topbar() {
-  const reg = getProfiles();
-  const me = reg.list.find(p => p.id === reg.current) ?? reg.list[0];
-  return h('div.topbar', {},
-    h('div.who', { 'aria-label': `Profile: ${me.name}` }, avatar(me), h('span.name', {}, me.name)),
-    hasPin(reg, me.id) ? h('button.lockbtn', { onclick: lockNow, 'aria-label': 'Lock this profile' }, lockIcon(), 'Lock') : null);
-}
-
-function lockIcon() {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '15'); svg.setAttribute('height', '15'); svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = '<rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/>';
-  return svg;
 }
 
 // A number pad with dots. `len` digits (or "OK" for a new PIN of 4–8) calls `onpin(pin, fail)`;
