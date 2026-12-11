@@ -80,3 +80,30 @@ export function moveTask(course, weekId, taskId, delta) {
     return list;
   });
 }
+
+// How a week stands on `today`: 'done' (every task ticked), 'now' (this week), 'behind' (ended with
+// tasks left), 'future' (not started yet). A week with no tasks counts as done once it has ended.
+export function weekStatus(course, week, today = todayLocal()) {
+  const r = weekRange(course, week);
+  const left = week.tasks.filter(t => !t.done).length;
+  if (today >= r.start && today <= r.end) return left || !week.tasks.length ? 'now' : 'done';
+  if (week.tasks.length && !left) return 'done';
+  if (r.end < today) return left ? 'behind' : 'done';
+  return 'future';
+}
+
+// Tasks still open in weeks that have already ended.
+export const tasksBehind = (course, today = todayLocal()) =>
+  course.weeks.filter(w => weekRange(course, w).end < today).reduce((n, w) => n + w.tasks.filter(t => !t.done).length, 0);
+
+// The first unticked task, looking at this week first, then earlier weeks, then later ones.
+export function nextTask(course, today = todayLocal()) {
+  const cur = currentWeekId(course, today);
+  const order = [...course.weeks.filter(w => w.id === cur), ...course.weeks.filter(w => w.id !== cur && weekRange(course, w).end < today),
+    ...course.weeks.filter(w => w.id !== cur && weekRange(course, w).start > today)];
+  for (const w of order) { const t = w.tasks.find(x => !x.done); if (t) return { week: w, task: t }; }
+  return null;
+}
+
+// 1-based position of the week in the plan (by date), e.g. "Week 3 of 16".
+export const weekIndex = (course, weekId) => [...course.weeks].sort((a, b) => a.offsetWeeks - b.offsetWeeks).findIndex(w => w.id === weekId) + 1;

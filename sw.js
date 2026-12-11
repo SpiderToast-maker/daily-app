@@ -1,5 +1,5 @@
 // App shell cache so the app opens offline. Bump CACHE when files change.
-const CACHE = 'daily-v14';
+const CACHE = 'daily-v15';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/lib/store.js', 'js/lib/profiles.js', 'js/lib/gym.js', 'js/lib/ics.js', 'js/lib/courses.js', 'js/lib/layout.js', 'js/lib/pin.js',
