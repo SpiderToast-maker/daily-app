@@ -1,6 +1,8 @@
 // A timed-session tracker screen: start, timer, reminder, stop, then pick what it was; calendar of past
 // sessions. Gym and Study are two of these; `cfg` holds where the data lives and the words used.
-import { getState, update } from '../app.js';
+import { getState, update, getProfiles, profileState, updateProfile } from '../app.js';
+import { uid } from '../lib/store.js';
+import { avatar } from './profiles.js';
 import {
   startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats, rangeStats,
   shortcutUrl, buildIcs, localDayKey, updateSession, deleteSession, addManualSession, addSplit, weekBlocks,
@@ -12,6 +14,13 @@ export function makeTracker(cfg) {
   const T = cfg.text;
   const slice = () => cfg.slice(getState());           // { splits, sessions, activeSession }
   const apply = fn => update(x => cfg.put(x, fn(cfg.slice(x))));
+  // Other people on this device: one timer can run for several of them at once (a "group").
+  const me = () => getProfiles().current;
+  const sliceOf = pid => { const st = profileState(pid); return st ? cfg.slice(st) : null; };
+  const applyTo = (pid, fn) => updateProfile(pid, x => cfg.put(x, fn(cfg.slice(x))), { render: false });
+  const personOf = pid => getProfiles().list.find(p => p.id === pid);
+  // People whose timer still runs in the same group as `a` (not counting the current person).
+  const mates = a => (a?.groupId ? getProfiles().list.filter(p => p.id !== me() && sliceOf(p.id)?.activeSession?.groupId === a.groupId) : []);
   let view = 'main';              // 'main' | 'calendar'
   let shownMonth = null;          // {y, m} of the history calendar (last month of the range)
   let range = cfg.week ? 'w' : 1; // 'w' (week) | months shown: 1 | 3 | 6 | 12 (12 = calendar year)
@@ -57,18 +66,48 @@ export function makeTracker(cfg) {
     }
   }
 
-  // ---------- start: only ask how long ----------
+  // ---------- start: who (when there are other people) and how long ----------
   function startFlow() {
-    openSheet(T.howLong, close => {
+    const reg = getProfiles();
+    // Others who use this section; someone whose timer already runs cannot join.
+    const others = reg.list.filter(p => p.id !== reg.current)
+      .map(p => ({ p, st: profileState(p.id) }))
+      .filter(x => x.st?.settings.sections[cfg.section]);
+    const chosen = new Set();
+    openSheet(others.length ? T.who : T.howLong, close => {
       const go = minutes => {
         close();
-        apply(x => startSession(x, null, minutes, new Date()));
+        const now = new Date();
+        const ids = [reg.current, ...[...chosen].filter(id => !sliceOf(id)?.activeSession)];
+        const groupId = ids.length > 1 ? uid() : null;
+        const names = id => ids.filter(i => i !== id).map(i => personOf(i)?.name || '');
+        for (const id of ids.slice(1)) applyTo(id, x => (x.activeSession ? x : startSession(x, null, minutes, now, { groupId, with: names(id) })));
+        apply(x => startSession(x, null, minutes, now, groupId ? { groupId, with: names(reg.current) } : null));
         dismissedFor = null;
+        if (groupId) toast(`Timer started for ${ids.length} people`);
         armReminder(slice().activeSession);
       };
-      return h('div.chips', {},
-        cfg.durations.map(m => h('button.chip', { onclick: () => go(m) }, `${m} min`)),
-        h('button.chip', { onclick: () => { const m = askMinutes('How many minutes?', 120); if (m) go(m); } }, 'Other…'));
+      const meP = personOf(reg.current);
+      const people = others.length ? h('div.chips.people-chips', {},
+        h('button.chip.person-chip.on', { disabled: true, 'aria-pressed': 'true' }, avatar(meP, 'sm'), meP.name),
+        others.map(({ p }) => {
+          const busy = !!sliceOf(p.id)?.activeSession;
+          return h('button.chip.person-chip', {
+            disabled: busy, 'aria-pressed': 'false',
+            onclick: e => {
+              const b = e.currentTarget;
+              if (chosen.has(p.id)) chosen.delete(p.id); else chosen.add(p.id);
+              b.classList.toggle('on', chosen.has(p.id));
+              b.setAttribute('aria-pressed', String(chosen.has(p.id)));
+            },
+          }, avatar(p, 'sm'), p.name, busy ? h('span.small.muted', {}, ' · running') : null);
+        })) : null;
+      return h('div', {},
+        people,
+        others.length ? h('label', {}, T.howLong) : null,
+        h('div.chips', {},
+          cfg.durations.map(m => h('button.chip', { onclick: () => go(m) }, `${m} min`)),
+          h('button.chip', { onclick: () => { const m = askMinutes('How many minutes?', 120); if (m) go(m); } }, 'Other…')));
     });
   }
 
@@ -93,8 +132,11 @@ export function makeTracker(cfg) {
       sub.textContent = `Started ${fmtTime(cur.startedAt)} · ${over ? 'expected end was' : 'expected end'} ${fmtTime(cur.expectedEnd)}`;
       if (over && !overdueSheet && dismissedFor !== cur.expectedEnd) showOverdue();
     };
+    const crew = mates(a);
     stage.append(
       clock, sub,
+      crew.length ? h('div.crew', {}, h('span.stack', {}, crew.map(p => avatar(p, 'sm'))),
+        h('span.small', {}, `with ${crew.map(p => p.name).join(', ')}`)) : null,
       h('button.start.stop', { onclick: () => showStop() }, 'Stop'),
       h('div.row', {},
         h('button.btn.pill', { onclick: () => showExtend() }, 'More time'),
@@ -103,63 +145,87 @@ export function makeTracker(cfg) {
     ticker = setInterval(paint, 1000);
   }
 
-  // Stop saves the time right away, then asks what the workout was.
-  function stopWith(mode) {
-    apply(x => stopSession(x, mode, new Date()));
+  // Stop saves the time right away (for the whole group when `all`), then asks what each person did.
+  function stopWith(mode, all = false) {
+    const ids = all ? mates(slice().activeSession).map(p => p.id) : [];
+    const now = new Date();
+    for (const id of ids) applyTo(id, x => stopSession(x, mode, now));
+    apply(x => stopSession(x, mode, now));
     dismissedFor = null;
-    askWorkout(slice().sessions.at(-1));
+    askWorkout([{ pid: me(), sess: slice().sessions.at(-1) }, ...ids.map(id => ({ pid: id, sess: sliceOf(id).sessions.at(-1) }))]);
   }
 
-  function askWorkout(sess) {
-    let splitId = sess.splitId;
-    const note = h('input', { placeholder: 'Short description (optional)', maxLength: 120, value: sess.note || '' });
-    openSheet(T.what, close => {
-      const chip = sp => h('button.chip', {
-        className: `chip${sp.id === splitId ? ' on' : ''}`,
-        onclick: e => { splitId = sp.id; for (const c of chips.children) c.classList.remove('on'); e.currentTarget.classList.add('on'); },
-      }, sp.name);
-      // "+ New" adds a split/subject on the spot and selects it.
-      const addNew = h('button.chip', {
-        onclick: () => {
-          const n = prompt(T.newSplit)?.trim();
-          if (!n) return;
-          apply(x => addSplit(x, n));
-          const sp = slice().splits.at(-1);
-          splitId = sp.id;
-          for (const c of chips.children) c.classList.remove('on');
-          chips.insertBefore(chip(sp), addNew);
-        },
-      }, '+ New');
-      const chips = h('div.chips', {}, slice().splits.map(chip), addNew);
+  // One block per person: their own split days / subjects to pick from and a short description.
+  function askWorkout(list) {
+    const multi = list.length > 1;
+    const picks = list.map(({ pid, sess }) => ({
+      pid, sess, splitId: sess.splitId,
+      note: h('input', { placeholder: multi ? `${personOf(pid)?.name}: short description (optional)` : 'Short description (optional)', maxLength: 120, value: sess.note || '' }),
+    }));
+    const first = list[0].sess;
+    openSheet(multi ? T.whatAll : T.what, close => {
+      const block = pk => {
+        const chip = sp => h('button.chip', {
+          className: `chip${sp.id === pk.splitId ? ' on' : ''}`,
+          onclick: e => { pk.splitId = sp.id; for (const c of chips.children) c.classList.remove('on'); e.currentTarget.classList.add('on'); },
+        }, sp.name);
+        // "+ New" adds a split/subject on the spot (to this person's list) and selects it.
+        const addNew = h('button.chip', {
+          onclick: () => {
+            const n = prompt(T.newSplit)?.trim();
+            if (!n) return;
+            applyTo(pk.pid, x => addSplit(x, n));
+            const sp = sliceOf(pk.pid).splits.at(-1);
+            pk.splitId = sp.id;
+            for (const c of chips.children) c.classList.remove('on');
+            const c = chip(sp); c.classList.add('on');
+            chips.insertBefore(c, addNew);
+          },
+        }, '+ New');
+        const chips = h('div.chips', {}, (sliceOf(pk.pid)?.splits || []).map(chip), addNew);
+        const p = personOf(pk.pid);
+        return h('div.who-block', {},
+          multi && p ? h('div.who-head', {}, avatar(p, 'sm'), h('strong', {}, p.name)) : null,
+          chips,
+          multi ? null : h('label', {}, 'Description'), pk.note);
+      };
       return h('div', {},
-        h('p.muted.small', {}, `${fmtTime(sess.start)}–${fmtTime(sess.end)} · ${fmtDuration(+new Date(sess.end) - +new Date(sess.start))}`),
-        chips,
-        h('label', {}, 'Description'), note,
+        h('p.muted.small', {}, `${fmtTime(first.start)}–${fmtTime(first.end)} · ${fmtDuration(+new Date(first.end) - +new Date(first.start))}`),
+        picks.map(block),
         h('button.btn.primary.block', {
           style: { marginTop: '16px' },
           onclick: () => {
             close();
-            apply(x => updateSession(x, sess.id, { ...(splitId ? { splitId } : {}), note: note.value.trim() }));
-            toast('Session saved');
+            for (const pk of picks) applyTo(pk.pid, x => updateSession(x, pk.sess.id, { ...(pk.splitId ? { splitId: pk.splitId } : {}), note: pk.note.value.trim() }));
+            update(x => x);
+            toast(multi ? `Saved for ${picks.length} people` : 'Session saved');
           },
         }, 'Save'));
     });
-    setTimeout(() => note.blur(), 0);
+    setTimeout(() => document.activeElement?.blur?.(), 0);
   }
 
   function stopButtons(close) {
     const a = slice().activeSession;
+    const crew = mates(a);
+    let all = crew.length > 0;     // with a group, stop everyone unless "Only me" is picked
+    const scope = crew.length ? h('div.seg', {},
+      [[true, `Everyone (${crew.length + 1})`], [false, 'Only me']].map(([v, t]) => h('button', {
+        className: v === all ? 'on' : '',
+        onclick: e => { all = v; for (const b of e.currentTarget.parentNode.children) b.classList.remove('on'); e.currentTarget.classList.add('on'); },
+      }, t))) : null;
     const at = h('input', { type: 'time', value: fmtTime(isOverdue(a, new Date()) ? a.expectedEnd : new Date()), style: { width: 'auto' } });
     return [
-      h('button.btn.primary.block', { onclick: () => { close(); stopWith('now'); } }, `Done, stop now (${fmtTime(new Date())})`),
-      isOverdue(a, new Date()) ? h('button.btn.block', { onclick: () => { close(); stopWith('expected'); } }, `I left at ${fmtTime(a.expectedEnd)}`) : null,
-      h('div.row', { style: { marginTop: '6px' } }, h('span.grow', {}, 'I left at'), at,
+      scope,
+      h('button.btn.primary.block', { onclick: () => { close(); stopWith('now', all); } }, `Done, stop now (${fmtTime(new Date())})`),
+      isOverdue(a, new Date()) ? h('button.btn.block', { onclick: () => { close(); stopWith('expected', all); } }, `${crew.length ? 'We' : 'I'} left at ${fmtTime(a.expectedEnd)}`) : null,
+      h('div.row', { style: { marginTop: '6px' } }, h('span.grow', {}, 'Left at'), at,
         h('button.btn', {
           onclick: () => {
             const [hh, mm] = at.value.split(':').map(Number);
             const d = new Date(a.startedAt); d.setHours(hh, mm, 0, 0);
             if (d < new Date(a.startedAt)) d.setDate(d.getDate() + 1);
-            close(); stopWith(d);
+            close(); stopWith(d, all);
           },
         }, 'Save')),
     ];
@@ -168,7 +234,9 @@ export function makeTracker(cfg) {
   function extendButtons(close) {
     const ext = minutes => {
       close();
-      apply(x => extendSession(x, minutes, new Date()));
+      const now = new Date();
+      for (const p of mates(slice().activeSession)) applyTo(p.id, x => extendSession(x, minutes, now));
+      apply(x => extendSession(x, minutes, now));
       dismissedFor = null;
       armReminder(slice().activeSession);
     };
@@ -357,7 +425,7 @@ export function makeTracker(cfg) {
       return h('div', {},
         list.length ? list.map(x => h('div.card', {},
           h('div.row.between', {}, h('strong', {}, x.splitName || T.unnamed), h('span.muted', {}, fmtDuration(+new Date(x.end) - +new Date(x.start)))),
-          h('div.muted.small', {}, `${fmtTime(x.start)}–${fmtTime(x.end)}`),
+          h('div.muted.small', {}, `${fmtTime(x.start)}–${fmtTime(x.end)}`, x.with?.length ? ` · with ${x.with.join(', ')}` : ''),
           x.note ? h('div', { style: { marginTop: '4px' } }, x.note) : null,
           h('div.row', { style: { marginTop: '6px' } },
             h('button.link', { onclick: () => { close(); editSession(x); } }, 'Edit'),

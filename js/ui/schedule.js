@@ -1,30 +1,63 @@
+// Schedule: TimeEdit classes and your own events. Day (a big timeline of one day), Week, and List.
 import { getState, update } from '../app.js';
 import { parseIcs, mergeImported, expandWeekly } from '../lib/ics.js';
 import { uid } from '../lib/store.js';
 import { localDayKey } from '../lib/gym.js';
-import { h, openSheet, toast, pickFile, fmtTime, fmtDay, pad } from './dom.js';
+import { dayPieces, allDayOn, layoutLanes, hourRange, courseHue, nowAndNext } from '../lib/layout.js';
+import { h, openSheet, toast, pickFile, fmtTime, fmtDay, fmtDuration, pad } from './dom.js';
 
-let mode = 'agenda';           // 'agenda' | 'week'
+let mode = 'day';              // 'day' | 'week' | 'list'
+let day = null;                // the day shown in Day view (local midnight)
 let weekStart = null;          // Monday (local) of the shown week
 
-const startOfWeek = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const startOfWeek = d => addDays(midnight(d), -((d.getDay() + 6) % 7));
 const visible = s => s.events.filter(e => !e.hidden);
+const tone = e => ({ '--h': String(courseHue(e.title)) });
+const hhmm = min => `${pad(Math.floor(min / 60) % 24)}:${pad(Math.round(min % 60))}`;
+const until = ms => fmtDuration(ms).replace(' min', 'm').replace(' h ', 'h ');
+
+// "Today", "Tomorrow", "Yesterday" or the weekday, then the date.
+function dayName(d, now = new Date()) {
+  const diff = Math.round((+midnight(d) - +midnight(now)) / 864e5);
+  const date = d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+  const rel = { 0: 'Today', 1: 'Tomorrow', [-1]: 'Yesterday' }[diff];
+  return rel ? `${rel} · ${d.toLocaleDateString(undefined, { weekday: 'long' })}, ${date}` : `${d.toLocaleDateString(undefined, { weekday: 'long' })}, ${date}`;
+}
 
 export function render(root) {
   const s = getState();
+  const go = m => { mode = m; if (m === 'week' && day) weekStart = startOfWeek(day); update(x => x); };
   root.append(
-    h('h1', {}, 'Schedule'),
-    h('div.row', {},
-      h('button.btn.grow', { onclick: importTimeEdit }, 'Import TimeEdit (.ics)'),
-      h('button.btn.primary', { onclick: () => editEvent(null) }, '+ Event')),
-    h('div.seg', {},
-      h('button', { className: mode === 'agenda' ? 'on' : '', onclick: () => { mode = 'agenda'; update(x => x); } }, 'List'),
-      h('button', { className: mode === 'week' ? 'on' : '', onclick: () => { mode = 'week'; update(x => x); } }, 'Week')));
-  if (mode === 'agenda') renderAgenda(root, s); else renderWeek(root, s);
-  if (!s.events.some(e => e.source === 'timeedit')) {
-    root.append(h('p.small.muted', {},
-      'To get your uni timetable: open TimeEdit → find your schedule → Download / Subscribe → choose the .ics (iCalendar) file → save it to Files. Then tap "Import TimeEdit". Import again any time to update it; your own events stay.'));
+    h('div.row.between', {},
+      h('h1', {}, 'Schedule'),
+      h('button.fab', { onclick: () => editEvent(null, mode === 'day' ? day : null), 'aria-label': 'New event' }, '+')),
+    h('div.seg', {}, [['day', 'Day'], ['week', 'Week'], ['list', 'List']].map(([m, t]) =>
+      h('button', { className: mode === m ? 'on' : '', onclick: () => go(m) }, t))));
+  if (mode === 'day') renderDay(root, s);
+  else if (mode === 'week') renderWeek(root, s);
+  else renderList(root, s);
+  renderImport(root, s);
+}
+
+function renderImport(root, s) {
+  const n = s.events.filter(e => e.source === 'timeedit' && !e.hidden).length;
+  if (!n) {
+    root.append(h('div.card.import', {},
+      h('strong', {}, 'Add your uni timetable'),
+      h('ol.small.muted', {},
+        h('li', {}, 'Open TimeEdit and find your schedule.'),
+        h('li', {}, 'Download / Subscribe → choose the .ics (iCalendar) file → save it to Files.'),
+        h('li', {}, 'Tap the button below and pick that file.')),
+      h('p.small.muted', {}, 'Import again any time to update it; your own events and your changes stay.'),
+      h('button.btn.primary.block', { onclick: importTimeEdit }, 'Import TimeEdit (.ics)')));
+    return;
   }
+  const at = s.settings.scheduleImportedAt;
+  root.append(h('div.import-line', {},
+    h('span.small.muted', {}, `${n} TimeEdit class${n === 1 ? '' : 'es'}${at ? ` · imported ${fmtDay(at)}` : ''}`),
+    h('button.link.small', { onclick: importTimeEdit }, 'Update from TimeEdit')));
 }
 
 async function importTimeEdit() {
@@ -33,74 +66,200 @@ async function importTimeEdit() {
   const parsed = parseIcs(text);
   if (!parsed.length) { toast('No events found in that file'); return; }
   const sorted = parsed.map(e => e.start).sort();
-  update(x => ({ ...x, events: mergeImported(x.events, parsed) }));
+  update(x => ({ ...x, events: mergeImported(x.events, parsed), settings: { ...x.settings, scheduleImportedAt: new Date().toISOString() } }));
   toast(`${parsed.length} events imported, ${fmtDay(sorted[0])} – ${fmtDay(sorted.at(-1))}`, 4000);
 }
 
-function eventRow(e) {
-  return h('button', {
-    className: `event ${e.source}`, onclick: () => showEvent(e),
-  },
-    h('span.time', {}, e.allDay ? 'All day' : `${fmtTime(e.start)}–${fmtTime(e.end)}`),
-    h('span.grow', {}, h('div', {}, e.title), e.location ? h('div.small.muted', {}, e.location) : null));
+// Swipe left/right on `el` to call back(-1) or back(+1).
+function swipe(el, back) {
+  let x0 = null, y0 = null;
+  el.addEventListener('touchstart', e => { if (e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) back(dx < 0 ? 1 : -1);
+  }, { passive: true });
 }
 
-function renderAgenda(root, s) {
-  const todayKey = localDayKey(new Date());
+// ---------- Day ----------
+function renderDay(root, s) {
+  const now = new Date();
+  if (!day) day = midnight(now);
+  const ev = visible(s);
+  const mon = startOfWeek(day);
+  const pick = d => { day = midnight(d); update(x => x); };
+  const todayKey = localDayKey(now);
+
+  const strip = h('div.daystrip', {},
+    h('button.icon', { onclick: () => pick(addDays(day, -7)), 'aria-label': 'Previous week' }, '‹'),
+    [...Array(7)].map((_, i) => {
+      const d = addDays(mon, i);
+      const key = localDayKey(d);
+      const busy = dayPieces(ev, d).length + allDayOn(ev, d).length;
+      return h('button', {
+        className: `dchip${key === localDayKey(day) ? ' sel' : ''}${key === todayKey ? ' today' : ''}`,
+        onclick: () => pick(d), 'aria-label': `${fmtDay(d)}${busy ? `, ${busy} event${busy > 1 ? 's' : ''}` : ''}`,
+      },
+        h('span.wd', {}, d.toLocaleDateString(undefined, { weekday: 'narrow' })),
+        h('span.num', {}, String(d.getDate())),
+        h('span', { className: `dots${busy ? ' on' : ''}` }));
+    }),
+    h('button.icon', { onclick: () => pick(addDays(day, 7)), 'aria-label': 'Next week' }, '›'));
+
+  const isToday = localDayKey(day) === todayKey;
+  const body = h('div.daybody');
+  swipe(body, n => pick(addDays(day, n)));
+  root.append(strip,
+    h('div.row.between.dayhead', {},
+      h('h2', {}, dayName(day, now)),
+      isToday ? null : h('button.link.small', { onclick: () => pick(now) }, 'Today')),
+    body);
+
+  if (isToday) { const c = nowCard(ev, now); if (c) body.append(c); }
+  const allDay = allDayOn(ev, day);
+  if (allDay.length) body.append(h('div.allday', {}, allDay.map(e => h('button.pill-ev', { style: tone(e), onclick: () => showEvent(e) }, e.title))));
+
+  const pieces = layoutLanes(dayPieces(ev, day));
+  if (!pieces.length) {
+    body.append(h('div.empty-day', {}, h('div.big', {}, 'Nothing planned'), h('div.small.muted', {}, 'Swipe for other days, or tap + to add an event.')));
+    return;
+  }
+  const [h0, h1] = hourRange(pieces, 8, 18);
+  const PX = 64;
+  const tl = h('div.timeline', { style: { height: `${(h1 - h0) * PX}px` } });
+  for (let hr = h0; hr <= h1; hr++) tl.append(h('div.hline', { style: { top: `${(hr - h0) * PX}px` } }, h('span', {}, `${pad(hr)}:00`)));
+  const lane = h('div.tl-lane');
+  tl.append(lane);
+  for (const p of pieces) {
+    const e = p.event;
+    const top = (p.startMin - h0 * 60) / 60 * PX;
+    const ht = Math.max(26, (p.endMin - p.startMin) / 60 * PX - 3);
+    const past = +new Date(e.end) <= +now;
+    const live = +new Date(e.start) <= +now && !past;
+    const compact = ht < 52;
+    lane.append(h('button', {
+      className: `tblk ${e.source}${past ? ' past' : ''}${live ? ' live' : ''}${compact ? ' compact' : ''}`,
+      style: { ...tone(e), top: `${top}px`, height: `${ht}px`, left: `calc(${(p.lane / p.lanes) * 100}% + 2px)`, width: `calc(${100 / p.lanes}% - 4px)` },
+      onclick: () => showEvent(e),
+    },
+      h('span.t', {}, e.title),
+      compact ? null : h('span.m', {}, `${hhmm(p.startMin)}–${hhmm(p.endMin)}`),
+      e.location && (!compact || p.lanes === 1) ? h('span.m.loc', {}, e.location) : null));
+  }
+  if (isToday) {
+    const m = now.getHours() * 60 + now.getMinutes();
+    if (m >= h0 * 60 && m <= h1 * 60) tl.append(h('div.nowline', { style: { top: `${(m - h0 * 60) / 60 * PX}px` } }, h('span', {}, fmtTime(now))));
+  }
+  body.append(tl);
+}
+
+// "Now" and "Next" at the top of today.
+function nowCard(ev, now) {
+  const { current, next } = nowAndNext(ev, now);
+  const nextToday = next && localDayKey(next.start) === localDayKey(now);
+  if (!current.length && !next) return null;
+  const line = (label, e, sub) => h('button.nowrow', { style: tone(e), onclick: () => showEvent(e) },
+    h('span.tag', {}, label), h('span.grow', {}, h('div.t', {}, e.title), h('div.small.muted', {}, sub)));
+  return h('div.nowcard', {},
+    current.map(e => line('Now', e, [e.location, `until ${fmtTime(e.end)}`, `${until(+new Date(e.end) - +now)} left`].filter(Boolean).join(' · '))),
+    next ? line(nextToday ? 'Next' : 'Later', next, nextToday
+      ? [`${fmtTime(next.start)}–${fmtTime(next.end)}`, next.location, `in ${until(+new Date(next.start) - +now)}`].filter(Boolean).join(' · ')
+      : `${current.length ? '' : 'Nothing more today. '}${fmtDay(next.start)} · ${fmtTime(next.start)}${next.location ? ` · ${next.location}` : ''}`) : null);
+}
+
+// ---------- Week ----------
+function renderWeek(root, s) {
+  const now = new Date();
+  if (!weekStart) weekStart = startOfWeek(day || now);
+  const ev = visible(s);
+  const all = [...Array(7)].map((_, i) => addDays(weekStart, i));
+  // Weekend columns only when something happens then, so weekdays get the room.
+  const days = all.filter((d, i) => i < 5 || dayPieces(ev, d).length || allDayOn(ev, d).length);
+  const perDay = days.map(d => layoutLanes(dayPieces(ev, d)));
+  const [h0, h1] = hourRange(perDay.flat(), 8, 18);
+  const PX = 46;
+  const todayKey = localDayKey(now);
+  const shift = n => { weekStart = addDays(weekStart, 7 * n); update(x => x); };
+  const count = perDay.reduce((t, l) => t + l.length, 0);
+
+  const grid = h('div.wk7', { style: { gridTemplateColumns: `34px repeat(${days.length}, 1fr)` } });
+  grid.append(h('div'));
+  for (const d of days) {
+    const key = localDayKey(d);
+    grid.append(h('button', {
+      className: `wkhead${key === todayKey ? ' today' : ''}`,
+      onclick: () => { day = midnight(d); mode = 'day'; update(x => x); },
+      'aria-label': `Open ${fmtDay(d)}`,
+    }, h('span.wd', {}, d.toLocaleDateString(undefined, { weekday: 'short' })), h('span.num', {}, String(d.getDate()))));
+  }
+  const height = `${(h1 - h0) * PX}px`;
+  const gutter = h('div.wkgutter', { style: { height } });
+  for (let hr = h0; hr < h1; hr++) gutter.append(h('span', { style: { top: `${(hr - h0) * PX}px` } }, pad(hr)));
+  grid.append(gutter);
+  days.forEach((d, i) => {
+    const key = localDayKey(d);
+    const col = h('div', { className: `wkcol${key === todayKey ? ' today' : ''}`, style: { height, backgroundSize: `100% ${PX}px` } });
+    for (const p of perDay[i]) {
+      const e = p.event;
+      const top = (p.startMin - h0 * 60) / 60 * PX;
+      const ht = Math.max(18, (p.endMin - p.startMin) / 60 * PX - 2);
+      const past = +new Date(e.end) <= +now;
+      col.append(h('button', {
+        className: `wblk2 ${e.source}${past ? ' past' : ''}`,
+        style: { ...tone(e), top: `${top}px`, height: `${ht}px`, left: `calc(${(p.lane / p.lanes) * 100}% + 1px)`, width: `calc(${100 / p.lanes}% - 2px)` },
+        onclick: () => showEvent(e), title: `${e.title} ${fmtTime(e.start)}–${fmtTime(e.end)}${e.location ? ` · ${e.location}` : ''}`,
+      }, ht >= 36 ? h('span.m', {}, hhmm(p.startMin)) : null, h('span.t', {}, e.title)));
+    }
+    if (key === todayKey) {
+      const m = now.getHours() * 60 + now.getMinutes();
+      if (m >= h0 * 60 && m <= h1 * 60) col.append(h('div.nowline', { style: { top: `${(m - h0 * 60) / 60 * PX}px` } }));
+    }
+    grid.append(col);
+  });
+  swipe(grid, shift);
+
+  const sun = addDays(weekStart, 6);
+  const title = `${weekStart.toLocaleDateString(undefined, { day: 'numeric', ...(weekStart.getMonth() !== sun.getMonth() ? { month: 'short' } : {}) })} – ${sun.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
+  const thisWeek = +weekStart === +startOfWeek(now);
+  root.append(
+    h('div.row.between', {},
+      h('button.icon', { onclick: () => shift(-1), 'aria-label': 'Previous week' }, '‹'),
+      h('button.link', { onclick: () => { weekStart = startOfWeek(new Date()); update(x => x); } },
+        h('h2', {}, title), h('div.small.muted', { style: { textAlign: 'center' } }, `${thisWeek ? 'This week · ' : ''}${count ? `${count} event${count > 1 ? 's' : ''}` : 'Nothing planned'}`)),
+      h('button.icon', { onclick: () => shift(1), 'aria-label': 'Next week' }, '›')),
+    grid);
+  const allDay = ev.filter(e => e.allDay && all.some(d => allDayOn([e], d).length));
+  if (allDay.length) root.append(h('h3', {}, 'All day'), ...allDay.map(e => eventRow(e)));
+}
+
+// ---------- List ----------
+function eventRow(e, now = new Date()) {
+  const past = +new Date(e.end) <= +now, live = !past && +new Date(e.start) <= +now;
+  return h('button', { className: `event ${e.source}${past ? ' past' : ''}${live ? ' live' : ''}`, style: tone(e), onclick: () => showEvent(e) },
+    h('span.time', {}, e.allDay ? 'All day' : [h('div', {}, fmtTime(e.start)), h('div.small.muted', {}, fmtTime(e.end))]),
+    h('span.grow', {}, h('div.t', {}, e.title, live ? h('span.badge', {}, 'now') : null), e.location ? h('div.small.muted', {}, e.location) : null));
+}
+
+function renderList(root, s) {
+  const now = new Date();
+  const todayKey = localDayKey(now);
   const groups = new Map();
   for (const e of visible(s).sort((a, b) => a.start.localeCompare(b.start))) {
     const k = localDayKey(e.start);
     if (k < todayKey && localDayKey(e.end) < todayKey) continue;
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(e);
+    const key = k < todayKey ? todayKey : k;   // still running from an earlier day: list it today
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(e);
   }
   if (!groups.has(todayKey)) groups.set(todayKey, []);
   const keys = [...groups.keys()].sort().slice(0, 60);
   for (const k of keys) {
     const [y, m, d] = k.split('-').map(Number);
-    root.append(h('h3', {}, k === todayKey ? `Today · ${fmtDay(new Date(y, m - 1, d))}` : fmtDay(new Date(y, m - 1, d))));
+    root.append(h('h3', { className: k === todayKey ? 'today-h' : '' }, dayName(new Date(y, m - 1, d), now)));
     const list = groups.get(k);
-    root.append(...(list.length ? list.map(eventRow) : [h('p.muted.small', {}, 'Nothing planned.')]));
+    root.append(...(list.length ? list.map(e => eventRow(e, now)) : [h('p.muted.small', {}, 'Nothing planned.')]));
   }
-}
-
-function renderWeek(root, s) {
-  if (!weekStart) weekStart = startOfWeek(new Date());
-  const days = [...Array(7)].map((_, i) => { const d = new Date(weekStart); d.setDate(d.getDate() + i); return d; });
-  const H0 = 8, H1 = 22, PX = 40;
-  const todayKey = localDayKey(new Date());
-  const grid = h('div.week');
-  grid.append(h('div'));
-  for (const d of days) grid.append(h('div.head', { className: `head${localDayKey(d) === todayKey ? ' today' : ''}` },
-    d.toLocaleDateString(undefined, { weekday: 'narrow' }), h('br'), d.getDate()));
-  const hours = h('div');
-  for (let hr = H0; hr < H1; hr++) hours.append(h('div.hour', {}, `${hr}`));
-  grid.append(hours);
-  for (const d of days) {
-    const col = h('div.col');
-    for (let hr = H0; hr < H1; hr++) col.append(h('div.hour'));
-    const key = localDayKey(d);
-    for (const e of visible(s).filter(e => !e.allDay && localDayKey(e.start) === key)) {
-      const st = new Date(e.start), en = new Date(e.end);
-      const top = Math.max(0, (st.getHours() + st.getMinutes() / 60 - H0) * PX);
-      const bottom = Math.min((H1 - H0) * PX, (en.getHours() + en.getMinutes() / 60 - H0) * PX);
-      col.append(h('button', {
-        className: `blk ${e.source}`, style: { top: `${top}px`, height: `${Math.max(16, bottom - top)}px` },
-        onclick: () => showEvent(e),
-      }, e.title));
-    }
-    grid.append(col);
-  }
-  const shift = n => { weekStart = new Date(weekStart); weekStart.setDate(weekStart.getDate() + 7 * n); update(x => x); };
-  root.append(
-    h('div.row.between', {},
-      h('button.icon', { onclick: () => shift(-1), 'aria-label': 'Previous week' }, '‹'),
-      h('button.link', { onclick: () => { weekStart = startOfWeek(new Date()); update(x => x); } },
-        `${fmtDay(days[0])} – ${fmtDay(days[6])}`),
-      h('button.icon', { onclick: () => shift(1), 'aria-label': 'Next week' }, '›')),
-    grid);
-  const allDay = visible(s).filter(e => e.allDay && days.some(d => localDayKey(d) === localDayKey(e.start)));
-  if (allDay.length) root.append(h('h3', {}, 'All day'), ...allDay.map(eventRow));
 }
 
 function showEvent(e) {
@@ -128,9 +287,10 @@ function showEvent(e) {
     }, 'Delete')));
 }
 
-function editEvent(e) {
+function editEvent(e, onDay = null) {
   const now = new Date();
-  const start = e ? new Date(e.start) : new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1);
+  const base = onDay && localDayKey(onDay) !== localDayKey(now) ? new Date(onDay.getFullYear(), onDay.getMonth(), onDay.getDate(), 9) : null;
+  const start = e ? new Date(e.start) : base || new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1);
   const end = e ? new Date(e.end) : new Date(+start + 3600e3);
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const title = h('input', { value: e?.title || '', placeholder: 'Title' });

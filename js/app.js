@@ -1,12 +1,13 @@
 // App entry: holds the current profile's state, saves it, renders the current tab.
 import { loadState, saveState, backupOverdue } from './lib/store.js';
-import { loadProfiles, saveProfiles, currentProfile } from './lib/profiles.js';
+import { loadProfiles, saveProfiles, currentProfile, profileColor } from './lib/profiles.js';
 import { h } from './ui/dom.js';
 import * as gym from './ui/gym.js';
 import * as study from './ui/study.js';
 import * as schedule from './ui/schedule.js';
 import * as learn from './ui/learn.js';
 import * as settings from './ui/settings.js';
+import { topbar } from './ui/profiles.js';
 
 // Sections a profile can switch on or off. Settings is always there.
 export const SECTIONS = [['gym', 'Gym'], ['study', 'Study'], ['schedule', 'Schedule'], ['learn', 'Learn']];
@@ -20,6 +21,22 @@ const tabKey = () => `daily.tab.${profiles.current}`;
 
 export const getState = () => state;
 export const getProfiles = () => profiles;
+
+// Another person's state, read from storage (the current person's comes from memory). null if unknown.
+export function profileState(pid) {
+  if (pid === profiles.current) return state;
+  const p = profiles.list.find(x => x.id === pid);
+  return p ? loadState(localStorage, p.key) : null;
+}
+
+// Change any person's state: used when one timer is started or stopped for several people.
+export function updateProfile(pid, fn, { render: rerender = true } = {}) {
+  if (pid === profiles.current) { update(fn, { render: rerender }); return; }
+  const p = profiles.list.find(x => x.id === pid);
+  if (!p) return;
+  saveState(fn(loadState(localStorage, p.key)), localStorage, p.key);
+  if (rerender) render();
+}
 
 export function update(fn, { render: rerender = true } = {}) {
   state = fn(state);
@@ -73,7 +90,10 @@ export function render() {
     b.hidden = !shown.includes(b.dataset.tab);
     b.classList.toggle('active', b.dataset.tab === tab);
   }
-  view.replaceChildren();
+  // Each person's colour runs through the app (start button, tabs), so it is clear whose data this is.
+  const accent = profileColor(profiles, profiles.current);
+  document.documentElement.style.setProperty('--accent', accent);
+  view.replaceChildren(topbar());
   if (backupOverdue(state) && (state.sessions.length || state.events.length || state.study.sessions.length)) {
     view.append(h('button.banner', { onclick: () => navigate('settings') }, 'Back up your data: last backup was over 2 weeks ago (or never). Tap here.'));
   }

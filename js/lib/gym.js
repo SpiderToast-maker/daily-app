@@ -12,13 +12,15 @@ export function localDayKey(d) {
 
 const splitName = (state, id) => state.splits.find(s => s.id === id)?.name ?? '';
 
-export function startSession(state, splitId, minutes, now = new Date()) {
+// `group` joins sessions started together for several people: { groupId, with: [other people's names] }.
+export function startSession(state, splitId, minutes, now = new Date(), group = null) {
   if (state.activeSession) throw new Error('A session is already running');
   return {
     ...state,
     activeSession: {
       id: uid(), splitId, splitName: splitName(state, splitId),
       startedAt: iso(now), expectedEnd: iso(+now + minutes * MIN), note: '', seq: 0,
+      ...(group?.groupId ? { groupId: group.groupId, with: [...(group.with || [])] } : {}),
     },
   };
 }
@@ -38,7 +40,10 @@ export function stopSession(state, mode, now = new Date()) {
   const a = state.activeSession;
   if (!a) return state;
   const end = mode === 'now' ? now : mode === 'expected' ? new Date(Math.min(+new Date(a.expectedEnd), +now)) : new Date(mode);
-  const session = { id: a.id, splitId: a.splitId, splitName: a.splitName, start: a.startedAt, end: iso(end), note: a.note };
+  const session = {
+    id: a.id, splitId: a.splitId, splitName: a.splitName, start: a.startedAt, end: iso(end), note: a.note,
+    ...(a.groupId ? { groupId: a.groupId, with: a.with || [] } : {}),
+  };
   return { ...state, activeSession: null, sessions: [...state.sessions, session] };
 }
 
