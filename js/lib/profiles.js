@@ -56,3 +56,9 @@ export function deleteProfile(reg, id) {
   const list = reg.list.filter(p => p.id !== id);
   return { list, current: reg.current === id ? list[0].id : reg.current };
 }
+
+// `pin` is a record from pin.js makePin(), or null to remove it.
+export const setProfilePin = (reg, id, pin) => ({
+  ...reg, list: reg.list.map(p => { if (p.id !== id) return p; const { pin: _old, ...rest } = p; return pin ? { ...rest, pin } : rest; }),
+});
+export const hasPin = (reg, id) => !!reg.list.find(p => p.id === id)?.pin;

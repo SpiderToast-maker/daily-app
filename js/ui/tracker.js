@@ -1,6 +1,7 @@
 // A timed-session tracker screen: start, timer, reminder, stop, then pick what it was; calendar of past
 // sessions. Gym and Study are two of these; `cfg` holds where the data lives and the words used.
-import { getState, update, getProfiles, profileState, updateProfile } from '../app.js';
+import { getState, update, getProfiles, profileState, updateProfile, isLocked } from '../app.js';
+import { hasPin } from '../lib/profiles.js';
 import { uid } from '../lib/store.js';
 import { avatar } from './profiles.js';
 import {
@@ -46,7 +47,12 @@ export function makeTracker(cfg) {
   function renderIdle(stage, s) {
     const now = new Date();
     const stats = monthStats(s.sessions, now.getFullYear(), now.getMonth());
+    // Sessions someone else stopped for this person (a group with a PIN profile): pick what it was.
+    const pending = s.sessions.filter(x => x.needsPick);
     stage.append(
+      pending.length ? h('button.card.pending', { onclick: () => askWorkout([{ pid: me(), sess: pending[0] }]) },
+        h('strong', {}, T.what),
+        h('div.small.muted', {}, `${fmtDay(pending[0].start)} · ${fmtTime(pending[0].start)}–${fmtTime(pending[0].end)}${pending[0].with?.length ? ` · with ${pending[0].with.join(', ')}` : ''}${pending.length > 1 ? ` · +${pending.length - 1} more` : ''}`)) : null,
       h('button.start', { onclick: startFlow }, 'Start'),
       h('p.muted.small', {}, statLine(stats, 'this month')),
       h('button.btn.pill', { onclick: () => { view = 'calendar'; update(x => x); } }, 'Calendar'));
@@ -124,7 +130,7 @@ export function makeTracker(cfg) {
     const sub = h('p.muted.small');
     const paint = () => {
       const cur = slice().activeSession;
-      if (!cur) return;
+      if (!cur || isLocked() || !clock.isConnected) return;
       const now = new Date();
       clock.textContent = fmtClock(elapsedMs(cur, now));
       const over = isOverdue(cur, now);
@@ -152,11 +158,17 @@ export function makeTracker(cfg) {
     for (const id of ids) applyTo(id, x => stopSession(x, mode, now));
     apply(x => stopSession(x, mode, now));
     dismissedFor = null;
-    askWorkout([{ pid: me(), sess: slice().sessions.at(-1) }, ...ids.map(id => ({ pid: id, sess: sliceOf(id).sessions.at(-1) }))]);
+    // People with a PIN choose their own workout later, in their profile, so their lists stay private.
+    const reg = getProfiles();
+    const later = ids.filter(id => hasPin(reg, id));
+    for (const id of later) applyTo(id, x => updateSession(x, x.sessions.at(-1).id, { needsPick: true }));
+    const now2 = ids.filter(id => !later.includes(id));
+    askWorkout([{ pid: me(), sess: slice().sessions.at(-1) }, ...now2.map(id => ({ pid: id, sess: sliceOf(id).sessions.at(-1) }))],
+      later.map(id => personOf(id)?.name).filter(Boolean));
   }
 
   // One block per person: their own split days / subjects to pick from and a short description.
-  function askWorkout(list) {
+  function askWorkout(list, later = []) {
     const multi = list.length > 1;
     const picks = list.map(({ pid, sess }) => ({
       pid, sess, splitId: sess.splitId,
@@ -192,11 +204,12 @@ export function makeTracker(cfg) {
       return h('div', {},
         h('p.muted.small', {}, `${fmtTime(first.start)}–${fmtTime(first.end)} · ${fmtDuration(+new Date(first.end) - +new Date(first.start))}`),
         picks.map(block),
+        later.length ? h('p.small.muted', { style: { marginTop: '10px' } }, `${later.join(', ')} will pick theirs in their own profile.`) : null,
         h('button.btn.primary.block', {
           style: { marginTop: '16px' },
           onclick: () => {
             close();
-            for (const pk of picks) applyTo(pk.pid, x => updateSession(x, pk.sess.id, { ...(pk.splitId ? { splitId: pk.splitId } : {}), note: pk.note.value.trim() }));
+            for (const pk of picks) applyTo(pk.pid, x => updateSession(x, pk.sess.id, { ...(pk.splitId ? { splitId: pk.splitId } : {}), note: pk.note.value.trim(), needsPick: false }));
             update(x => x);
             toast(multi ? `Saved for ${picks.length} people` : 'Session saved');
           },
@@ -270,7 +283,7 @@ export function makeTracker(cfg) {
     if (s.activeSession) { // keep the overdue check alive while browsing the calendar
       ticker = setInterval(() => {
         const cur = slice().activeSession;
-        if (cur && isOverdue(cur, new Date()) && !overdueSheet && dismissedFor !== cur.expectedEnd) showOverdue();
+        if (cur && !isLocked() && isOverdue(cur, new Date()) && !overdueSheet && dismissedFor !== cur.expectedEnd) showOverdue();
       }, 1000);
     }
     if (range === 'w') { renderWeek(root, s); return; }

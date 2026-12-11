@@ -1,13 +1,14 @@
 // App entry: holds the current profile's state, saves it, renders the current tab.
-import { loadState, saveState, backupOverdue } from './lib/store.js';
-import { loadProfiles, saveProfiles, currentProfile, profileColor } from './lib/profiles.js';
+import { loadState, saveState, backupOverdue, KEY } from './lib/store.js';
+import { dropSeedCourses } from './lib/pin.js';
+import { loadProfiles, saveProfiles, currentProfile, profileColor, hasPin } from './lib/profiles.js';
 import { h } from './ui/dom.js';
 import * as gym from './ui/gym.js';
 import * as study from './ui/study.js';
 import * as schedule from './ui/schedule.js';
 import * as learn from './ui/learn.js';
 import * as settings from './ui/settings.js';
-import { topbar } from './ui/profiles.js';
+import { topbar, lockScreen } from './ui/profiles.js';
 
 // Sections a profile can switch on or off. Settings is always there.
 export const SECTIONS = [['gym', 'Gym'], ['study', 'Study'], ['schedule', 'Schedule'], ['learn', 'Learn']];
@@ -18,6 +19,15 @@ let state;
 let tab;
 const view = document.getElementById('view');
 const tabKey = () => `daily.tab.${profiles.current}`;
+
+// Profiles with a PIN open only after it is typed. Unlocked ones stay open until the app is
+// started again, has been in the background for 5 minutes, or "Lock" is tapped.
+const unlocked = new Set();
+const RELOCK_MS = 5 * 60e3;
+let hiddenAt = null;
+export const isLocked = () => hasPin(profiles, profiles.current) && !unlocked.has(profiles.current);
+export function unlock(pid) { unlocked.add(pid); render(); }
+export function lockNow() { unlocked.clear(); document.querySelectorAll('.sheet-backdrop').forEach(x => x.remove()); render(); window.scrollTo(0, 0); }
 
 export const getState = () => state;
 export const getProfiles = () => profiles;
@@ -72,6 +82,12 @@ async function openProfile() {
   key = currentProfile(profiles).key;
   state = loadState(localStorage, key);
   tab = localStorage.getItem(tabKey()) || (profiles.current === 'p1' ? localStorage.getItem('daily.tab') : null) || 'gym';
+  // The two built-in course plans belong to the first profile only; other people start without them.
+  const owner = currentProfile(profiles).key === KEY;
+  if (!owner) {
+    if (!state.settings.seedsDropped) { state = dropSeedCourses(state); saveState(state, localStorage, key); }
+    return;
+  }
   // Seed the two course plans until it has worked once (first run offline, or data was unreadable).
   if (!state.settings.seeded && !state.courses.length) {
     try { state = { ...state, courses: await loadSeedCourses(), settings: { ...state.settings, seeded: true } }; } catch { /* retry next launch */ }
@@ -83,6 +99,13 @@ async function openProfile() {
 }
 
 export function render() {
+  const nav = document.querySelector('nav');
+  if (isLocked()) {
+    nav.hidden = true;
+    view.replaceChildren(lockScreen());
+    return;
+  }
+  nav.hidden = false;
   const on = state.settings.sections;
   const shown = [...SECTIONS.filter(([id]) => on[id]).map(([id]) => id), 'settings'];
   if (!shown.includes(tab)) tab = shown[0];
@@ -110,7 +133,9 @@ async function start() {
   });
   // Re-render when the app comes back to the foreground (overdue check, current week, today).
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > RELOCK_MS) { unlocked.clear(); document.querySelectorAll('.sheet-backdrop').forEach(x => x.remove()); }
+    hiddenAt = null;
     state = loadState(localStorage, key); render();
     navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {}); // pick up a new version on resume
   });

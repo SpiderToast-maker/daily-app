@@ -1,8 +1,8 @@
-import { getState, update, loadSeedCourses, getProfiles, changeProfiles, SECTIONS } from '../app.js';
-import { exportBackup, importBackup } from '../lib/store.js';
+import { getState, update, loadSeedCourses, getProfiles, changeProfiles, unlock, SECTIONS } from '../app.js';
+import { exportBackup, importBackup, KEY } from '../lib/store.js';
 import { addSplit, renameSplit, moveSplit, deleteSplit } from '../lib/gym.js';
-import { renameProfile, recolorProfile, switchProfile, deleteProfile, currentProfile, profileColor, PROFILE_COLORS } from '../lib/profiles.js';
-import { avatar, colorPicker, newProfileSheet } from './profiles.js';
+import { renameProfile, recolorProfile, switchProfile, deleteProfile, currentProfile, profileColor, hasPin, setProfilePin, PROFILE_COLORS } from '../lib/profiles.js';
+import { avatar, colorPicker, newProfileSheet, askPin, choosePin } from './profiles.js';
 import { h, saveFile, pickFile, toast, openSheet } from './dom.js';
 
 const gymApply = fn => update(fn);
@@ -25,7 +25,8 @@ export function render(root) {
       reg.list.map(p => h('button', {
         className: `prow${p.id === reg.current ? ' me' : ''}`,
         onclick: () => { if (p.id !== reg.current) { changeProfiles(switchProfile(reg, p.id)); toast(`Hi, ${p.name}`); } },
-      }, avatar(p, '', reg), h('span.grow', {}, p.name), p.id === reg.current ? h('span.small.muted', {}, 'using now') : h('span.small.muted', {}, 'switch'))),
+      }, avatar(p, '', reg), h('span.grow', {}, p.name),
+        h('span.small.muted', {}, p.id === reg.current ? 'using now' : hasPin(reg, p.id) ? 'PIN · switch' : 'switch'))),
       h('button.link', { onclick: newProfileSheet }, '+ Add a person')),
 
     h('h3', {}, `${currentProfile(reg).name}'s profile`),
@@ -37,6 +38,12 @@ export function render(root) {
       }),
       h('label', {}, 'Colour'),
       colorPicker(PROFILE_COLORS.indexOf(profileColor(reg, reg.current)), i => changeProfiles(recolorProfile(getProfiles(), reg.current, i))),
+      h('label', {}, 'PIN'),
+      hasPin(reg, reg.current)
+        ? [h('p.small.muted', { style: { margin: '0 0 8px' } }, 'On. Asked when the app opens, after 5 minutes away, or when you tap Lock.'),
+          h('div.row', {}, h('button.btn.grow', { onclick: changePin }, 'Change PIN'), h('button.btn.grow', { onclick: removePin }, 'Remove PIN'))]
+        : [h('p.small.muted', { style: { margin: '0 0 8px' } }, 'Off. Anyone with this phone can open this profile.'),
+          h('button.btn.block', { onclick: setPin }, 'Set PIN')],
       reg.list.length > 1 ? h('button.btn.block.danger', { style: { marginTop: '14px' }, onclick: removeProfile }, `Delete ${currentProfile(reg).name} and all their data`) : null),
 
     h('h3', {}, 'Sections'),
@@ -72,7 +79,7 @@ export function render(root) {
       s.study.splits.length ? null : h('p.small.muted', {}, 'Add the subjects you study. You pick one when you stop a session.'),
       splitsEditor(s.study, studyApply, STUDY_WORDS))] : null,
 
-    on.learn ? [h('h3', {}, 'Courses'), h('div.card', {},
+    on.learn && currentProfile(reg).key === KEY ? [h('h3', {}, 'Courses'), h('div.card', {},
       h('p.small.muted', {}, 'Reload the CS231n and Communication Interfaces plans. Your own courses stay; the two plans lose their checkmarks.'),
       h('button.btn.block.danger', { onclick: resetCourses }, 'Reset course plans'))] : null,
 
@@ -115,7 +122,31 @@ export function splitsEditor(s, apply, w) {
     h('button.link', { onclick: () => { const n = prompt(w.newSplit); if (n?.trim()) apply(x => addSplit(x, n.trim())); } }, `+ Add ${w.split}`));
 }
 
+function setPin() {
+  choosePin(rec => {
+    const reg = getProfiles();
+    unlock(reg.current);
+    changeProfiles(setProfilePin(reg, reg.current, rec));
+    toast('PIN set');
+  });
+}
+
+function changePin() {
+  const p = currentProfile(getProfiles());
+  askPin(p, 'Current PIN', () => setPin());
+}
+
+function removePin() {
+  const p = currentProfile(getProfiles());
+  askPin(p, 'Current PIN', () => { changeProfiles(setProfilePin(getProfiles(), p.id, null)); toast('PIN removed'); });
+}
+
 function removeProfile() {
+  const p = currentProfile(getProfiles());
+  if (p.pin) askPin(p, `PIN to delete ${p.name}`, reallyRemove); else reallyRemove();
+}
+
+function reallyRemove() {
   const reg = getProfiles();
   const p = currentProfile(reg);
   if (!confirm(`Delete the profile "${p.name}" and ALL its data? Save a backup first if you may want it back.`)) return;
