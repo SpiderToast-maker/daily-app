@@ -3,7 +3,7 @@ import { getState, update } from '../app.js';
 import { parseIcs, mergeImported, expandWeekly } from '../lib/ics.js';
 import { uid } from '../lib/store.js';
 import { localDayKey } from '../lib/gym.js';
-import { dayPieces, allDayOn, layoutLanes, hourRange, courseHue, nowAndNext } from '../lib/layout.js';
+import { dayPieces, allDayOn, layoutLanes, hourRange, eventHue, courseKey, COURSE_HUES, nowAndNext } from '../lib/layout.js';
 import { h, openSheet, toast, pickFile, fmtTime, fmtDay, fmtDuration, pad } from './dom.js';
 
 let mode = 'day';              // 'day' | 'week' | 'list'
@@ -14,7 +14,7 @@ const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const startOfWeek = d => addDays(midnight(d), -((d.getDay() + 6) % 7));
 const visible = s => s.events.filter(e => !e.hidden);
-const tone = e => ({ '--h': String(courseHue(e.title)) });
+const tone = e => ({ '--h': String(eventHue(e.title, getState().settings.courseColors || {})) });
 const hhmm = min => `${pad(Math.floor(min / 60) % 24)}:${pad(Math.round(min % 60))}`;
 const until = ms => fmtDuration(ms).replace(' min', 'm').replace(' h ', 'h ');
 
@@ -300,12 +300,24 @@ function editEvent(e, onDay = null) {
   const loc = h('input', { value: e?.location || '', placeholder: 'Location (optional)' });
   const notes = h('textarea', { value: e?.notes || '', placeholder: 'Notes (optional)' });
   const until = h('input', { type: 'date' });
+  // Colour: for every event with this title (the whole course). null = automatic.
+  const colors = getState().settings.courseColors || {};
+  let hue = e && Number.isFinite(colors[courseKey(e.title)]) ? colors[courseKey(e.title)] : null;
+  const swatches = h('div.colors.hues', { role: 'radiogroup', 'aria-label': 'Colour' });
+  const paintSwatches = () => swatches.replaceChildren(
+    h('button', { className: `swatch auto${hue == null ? ' on' : ''}`, 'aria-label': 'Automatic colour', role: 'radio', 'aria-checked': String(hue == null), onclick: () => { hue = null; paintSwatches(); } }, 'A'),
+    ...COURSE_HUES.map(x => h('button', {
+      className: `swatch${hue === x ? ' on' : ''}`, style: { background: `hsl(${x} 70% 62%)` }, role: 'radio', 'aria-checked': String(hue === x), 'aria-label': `Colour ${x}`,
+      onclick: () => { hue = x; paintSwatches(); },
+    })));
+  paintSwatches();
   openSheet(e ? 'Edit event' : 'New event', close => h('div', {},
     title,
     h('label', {}, 'Date'), date,
     e?.allDay ? null : h('div.row', {}, h('div.grow', {}, h('label', {}, 'Start'), t1), h('div.grow', {}, h('label', {}, 'End'), t2)),
     h('label', {}, 'Location'), loc,
     h('label', {}, 'Notes'), notes,
+    h('label', {}, 'Colour (every event with this title)'), swatches,
     e ? null : [h('label', {}, 'Repeat every week until (optional)'), until],
     h('button.btn.primary.block', {
       style: { marginTop: '14px' },
@@ -316,17 +328,26 @@ function editEvent(e, onDay = null) {
         const s0 = e?.allDay ? new Date(y, m - 1, d) : at(t1.value);
         const s1 = e?.allDay ? new Date(+s0 + (+end - +start)) : at(t2.value);
         if (s1 <= s0) { toast('End must be after start'); return; }
+        const key = courseKey(title.value);
+        const setColor = x => {
+          const cc = { ...(x.settings.courseColors || {}) };
+          if (hue == null) delete cc[key]; else cc[key] = hue;
+          return { ...x, settings: { ...x.settings, courseColors: cc } };
+        };
         const base = { title: title.value.trim(), location: loc.value.trim(), notes: notes.value.trim(), allDay: !!e?.allDay, start: s0.toISOString(), end: s1.toISOString() };
         close();
         if (e) {
           // A TimeEdit class you changed is marked edited, so a later import keeps your version.
           const mark = v => (v.source === 'timeedit' ? { edited: true, origStart: v.origStart || v.start } : {});
-          update(x => ({ ...x, events: x.events.map(v => (v.id === e.id ? { ...v, ...base, ...mark(v) } : v)) }));
+          // Only the colour changed: leave the event alone, so a TimeEdit class still updates on re-import.
+          const same = ['title', 'location', 'notes', 'start', 'end'].every(k => (base[k] || '') === (e[k] || ''));
+          if (same) { update(setColor); return; }
+          update(x => setColor({ ...x, events: x.events.map(v => (v.id === e.id ? { ...v, ...base, ...mark(v) } : v)) }));
           return;
         }
         const seriesId = until.value ? uid() : undefined;
         const list = until.value ? expandWeekly(base, until.value) : [base];
-        update(x => ({ ...x, events: [...x.events, ...list.map(v => ({ ...v, id: uid(), source: 'me', hidden: false, ...(seriesId ? { seriesId } : {}) }))] }));
+        update(x => setColor({ ...x, events: [...x.events, ...list.map(v => ({ ...v, id: uid(), source: 'me', hidden: false, ...(seriesId ? { seriesId } : {}) }))] }));
       },
     }, 'Save')));
 }

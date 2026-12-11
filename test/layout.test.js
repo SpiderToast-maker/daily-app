@@ -51,3 +51,12 @@ test('nowAndNext finds the running event and the next one', () => {
   assert.deepEqual([r.current.length, r.next.id], [0, 'c']);
   assert.equal(nowAndNext(list, new Date(2026, 11, 10)).next, null);
 });
+
+import { eventHue, courseKey } from '../js/lib/layout.js';
+
+test('a chosen course colour wins for every event with that title; unknown titles stay automatic', () => {
+  const colors = { [courseKey('Signals and Systems')]: 205 };
+  assert.equal(eventHue('signals  AND systems', colors), 205);
+  assert.equal(eventHue('Calculus', colors), courseHue('Calculus'));
+  assert.equal(eventHue('Calculus'), courseHue('Calculus'));
+});

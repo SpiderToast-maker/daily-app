@@ -49,9 +49,21 @@ export function hourRange(pieces, minFrom = 8, minTo = 18) {
   return [Math.max(0, h0), Math.min(24, h1)];
 }
 
-// A hue (0–359) that stays the same for the same course title, whatever its case or spacing.
+// The same course whatever its case or spacing.
+export const courseKey = title => String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+// Hues offered in the colour picker (red, orange, yellow, green, teal, blue, indigo, purple, pink).
+export const COURSE_HUES = [0, 28, 48, 130, 175, 205, 230, 270, 320];
+
+// The colour chosen for this course in `colors` ({ courseKey: hue }), else the automatic one.
+export function eventHue(title, colors = {}) {
+  const c = colors[courseKey(title)];
+  return Number.isFinite(c) ? c : courseHue(title);
+}
+
+// A hue (0–359) that stays the same for the same course title.
 export function courseHue(title) {
-  const t = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const t = courseKey(title);
   let x = 2166136261;
   for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); }
   return (x >>> 0) % 360;
