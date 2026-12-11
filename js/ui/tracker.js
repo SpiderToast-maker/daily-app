@@ -6,10 +6,13 @@ import { uid } from '../lib/store.js';
 import { avatar } from './profiles.js';
 import {
   startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats, rangeStats,
-  shortcutUrl, buildIcs, localDayKey, updateSession, deleteSession, addManualSession, addSplit, weekBlocks,
+  shortcutUrl, buildIcs, localDayKey, updateSession, deleteSession, addManualSession, addSplit, weekBlocks, sessionSplitIds,
 } from '../lib/gym.js';
 import { h, openSheet, toast, fmtTime, fmtDuration, fmtClock, fmtDay, toLocalInput, fromLocalInput } from './dom.js';
 import { splitsEditor } from './settings.js';
+
+// Like el.append, but skips null/false (el.append would print them as text).
+const appendAll = (el, ...xs) => el.append(...xs.flat().filter(x => x != null && x !== false));
 
 export function makeTracker(cfg) {
   const T = cfg.text;
@@ -30,6 +33,40 @@ export function makeTracker(cfg) {
   let overdueSheet = null;
   let dismissedFor = null;        // expectedEnd value the user already answered for
 
+  // Split day chips where several can be on (e.g. Push + Legs on the same day). `ids` is a Set that
+  // the chips change; `splits` are the person's split days; "+ New" adds one to `pid` and selects it.
+  function splitChips(pid, ids) {
+    const chip = sp => h('button.chip', {
+      className: `chip${ids.has(sp.id) ? ' on' : ''}`, 'aria-pressed': String(ids.has(sp.id)),
+      onclick: e => {
+        if (ids.has(sp.id)) ids.delete(sp.id); else ids.add(sp.id);
+        e.currentTarget.classList.toggle('on', ids.has(sp.id));
+        e.currentTarget.setAttribute('aria-pressed', String(ids.has(sp.id)));
+      },
+    }, sp.name);
+    const addNew = h('button.chip', {
+      onclick: () => {
+        const n = prompt(T.newSplit)?.trim();
+        if (!n) return;
+        applyTo(pid, x => addSplit(x, n));
+        const sp = sliceOf(pid).splits.at(-1);
+        ids.add(sp.id);
+        chips.insertBefore(chip(sp), addNew);
+      },
+    }, '+ New');
+    const chips = h('div.chips', {}, (sliceOf(pid)?.splits || []).map(chip), addNew);
+    return chips;
+  }
+
+  // The chosen ids in the person's split-day order (so "Push + Legs", not "Legs + Push"). Ids of
+  // deleted split days are kept only when the choice did not change, so their old name stays.
+  function orderedIds(pid, ids, before) {
+    const list = sliceOf(pid)?.splits || [];
+    const known = list.map(sp => sp.id).filter(id => ids.has(id));
+    const same = before.length === ids.size && before.every(id => ids.has(id));
+    return same ? before : known;
+  }
+
   const statLine = (st, label) => st.count
     ? `${st.count} session${st.count > 1 ? 's' : ''} ${label} · ${cfg.showTotal ? `total ${fmtDuration(st.totalMinutes * 60e3)}` : `average ${fmtDuration(st.avgMinutes * 60e3)}`}`
     : `No sessions ${label}`;
@@ -49,7 +86,7 @@ export function makeTracker(cfg) {
     const stats = monthStats(s.sessions, now.getFullYear(), now.getMonth());
     // Sessions someone else stopped for this person (a group with a PIN profile): pick what it was.
     const pending = s.sessions.filter(x => x.needsPick);
-    stage.append(
+    appendAll(stage,
       pending.length ? h('button.card.pending', { onclick: () => askWorkout([{ pid: me(), sess: pending[0] }]) },
         h('strong', {}, T.what),
         h('div.small.muted', {}, `${fmtDay(pending[0].start)} · ${fmtTime(pending[0].start)}–${fmtTime(pending[0].end)}${pending[0].with?.length ? ` · with ${pending[0].with.join(', ')}` : ''}${pending.length > 1 ? ` · +${pending.length - 1} more` : ''}`)) : null,
@@ -139,7 +176,7 @@ export function makeTracker(cfg) {
       if (over && !overdueSheet && dismissedFor !== cur.expectedEnd) showOverdue();
     };
     const crew = mates(a);
-    stage.append(
+    appendAll(stage,
       clock, sub,
       crew.length ? h('div.crew', {}, h('span.stack', {}, crew.map(p => avatar(p, 'sm'))),
         h('span.small', {}, `with ${crew.map(p => p.name).join(', ')}`)) : null,
@@ -171,45 +208,27 @@ export function makeTracker(cfg) {
   function askWorkout(list, later = []) {
     const multi = list.length > 1;
     const picks = list.map(({ pid, sess }) => ({
-      pid, sess, splitId: sess.splitId,
+      pid, sess, before: sessionSplitIds(sess), ids: new Set(sessionSplitIds(sess)),
       note: h('input', { placeholder: multi ? `${personOf(pid)?.name}: short description (optional)` : 'Short description (optional)', maxLength: 120, value: sess.note || '' }),
     }));
     const first = list[0].sess;
     openSheet(multi ? T.whatAll : T.what, close => {
       const block = pk => {
-        const chip = sp => h('button.chip', {
-          className: `chip${sp.id === pk.splitId ? ' on' : ''}`,
-          onclick: e => { pk.splitId = sp.id; for (const c of chips.children) c.classList.remove('on'); e.currentTarget.classList.add('on'); },
-        }, sp.name);
-        // "+ New" adds a split/subject on the spot (to this person's list) and selects it.
-        const addNew = h('button.chip', {
-          onclick: () => {
-            const n = prompt(T.newSplit)?.trim();
-            if (!n) return;
-            applyTo(pk.pid, x => addSplit(x, n));
-            const sp = sliceOf(pk.pid).splits.at(-1);
-            pk.splitId = sp.id;
-            for (const c of chips.children) c.classList.remove('on');
-            const c = chip(sp); c.classList.add('on');
-            chips.insertBefore(c, addNew);
-          },
-        }, '+ New');
-        const chips = h('div.chips', {}, (sliceOf(pk.pid)?.splits || []).map(chip), addNew);
         const p = personOf(pk.pid);
         return h('div.who-block', {},
           multi && p ? h('div.who-head', {}, avatar(p, 'sm'), h('strong', {}, p.name)) : null,
-          chips,
+          splitChips(pk.pid, pk.ids),
           multi ? null : h('label', {}, 'Description'), pk.note);
       };
       return h('div', {},
-        h('p.muted.small', {}, `${fmtTime(first.start)}–${fmtTime(first.end)} · ${fmtDuration(+new Date(first.end) - +new Date(first.start))}`),
+        h('p.muted.small', {}, `${fmtTime(first.start)}–${fmtTime(first.end)} · ${fmtDuration(+new Date(first.end) - +new Date(first.start))} · tap one or more`),
         picks.map(block),
         later.length ? h('p.small.muted', { style: { marginTop: '10px' } }, `${later.join(', ')} will pick theirs in their own profile.`) : null,
         h('button.btn.primary.block', {
           style: { marginTop: '16px' },
           onclick: () => {
             close();
-            for (const pk of picks) applyTo(pk.pid, x => updateSession(x, pk.sess.id, { ...(pk.splitId ? { splitId: pk.splitId } : {}), note: pk.note.value.trim(), needsPick: false }));
+            for (const pk of picks) applyTo(pk.pid, x => updateSession(x, pk.sess.id, { splitIds: orderedIds(pk.pid, pk.ids, pk.before), note: pk.note.value.trim(), needsPick: false }));
             update(x => x);
             toast(multi ? `Saved for ${picks.length} people` : 'Session saved');
           },
@@ -452,14 +471,15 @@ export function makeTracker(cfg) {
     const s = slice();
     const start = sess ? new Date(sess.start) : day;
     const end = sess ? new Date(sess.end) : new Date(+day + 60 * 60e3);
-    const split = h('select', {},
-      h('option', { value: '', selected: !sess?.splitId }, sess?.splitName && !s.splits.some(sp => sp.id === sess.splitId) ? `${sess.splitName} (deleted)` : '—'),
-      s.splits.map(sp => h('option', { value: sp.id, selected: sess?.splitId === sp.id }, sp.name)));
+    const before = sess ? sessionSplitIds(sess) : [];
+    const ids = new Set(before);
+    const gone = sess && before.some(id => !s.splits.some(sp => sp.id === id));
     const a = h('input', { type: 'datetime-local', value: toLocalInput(start) });
     const b = h('input', { type: 'datetime-local', value: toLocalInput(end) });
     const note = h('input', { value: sess?.note || '', maxLength: 120, placeholder: 'Short description' });
     openSheet(sess ? 'Edit session' : 'Add session', close => h('div', {},
-      h('label', {}, T.split), split,
+      h('label', {}, `${T.splits} (one or more)`), splitChips(me(), ids),
+      gone ? h('p.small.muted', {}, `Was: ${sess.splitName}. Its split day was deleted; it keeps that name unless you change the choice.`) : null,
       h('label', {}, 'Start'), a,
       h('label', {}, 'End'), b,
       h('label', {}, 'Description'), note,
@@ -469,8 +489,9 @@ export function makeTracker(cfg) {
           if (!a.value || !b.value || new Date(b.value) <= new Date(a.value)) { toast('End must be after start'); return; }
           const patch = { start: fromLocalInput(a.value), end: fromLocalInput(b.value), note: note.value.trim() };
           close();
-          if (sess) apply(x => updateSession(x, sess.id, { ...patch, ...(split.value ? { splitId: split.value } : {}) }));
-          else apply(x => addManualSession(x, { ...patch, splitId: split.value || null }));
+          const splitIds = orderedIds(me(), ids, before);
+          if (sess) apply(x => updateSession(x, sess.id, { ...patch, splitIds }));
+          else apply(x => addManualSession(x, { ...patch, splitIds }));
         },
       }, 'Save')));
   }

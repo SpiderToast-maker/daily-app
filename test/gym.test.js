@@ -114,3 +114,24 @@ test('rangeStats covers several months, crossing a year', () => {
   assert.deepEqual(pick(rangeStats(s.sessions, 2026, 10, 3)), { count: 3, avgMinutes: 80 });
   assert.deepEqual(rangeStats(s.sessions, 2026, 11, 1), monthStats(s.sessions, 2026, 11));
 });
+
+import { sessionSplitIds } from '../js/lib/gym.js';
+
+test('a session can be two split days at once, and back to one', () => {
+  let s = addManualSession(defaultState(), { splitIds: ['s1', 's3'], start: new Date('2026-12-07T17:00:00Z'), end: new Date('2026-12-07T18:30:00Z') });
+  const x = s.sessions[0];
+  assert.deepEqual([x.splitIds, x.splitId, x.splitName], [['s1', 's3'], 's1', 'Push + Legs']);
+  s = updateSession(s, x.id, { splitIds: ['s2'] });
+  assert.deepEqual([s.sessions[0].splitIds, s.sessions[0].splitName], [['s2'], 'Pull']);
+  s = updateSession(s, x.id, { splitIds: [] });
+  assert.deepEqual([s.sessions[0].splitId, s.sessions[0].splitName], [null, '']);
+});
+
+test('old one-split sessions read as a list; a deleted split day keeps its name if unchanged', () => {
+  assert.deepEqual(sessionSplitIds({ splitId: 's1' }), ['s1']);
+  assert.deepEqual(sessionSplitIds({ splitId: null }), []);
+  let s = addManualSession(defaultState(), { splitIds: ['s1', 's2'], start: new Date('2026-12-07T17:00:00Z'), end: new Date('2026-12-07T18:00:00Z') });
+  s = { ...s, splits: s.splits.filter(sp => sp.id !== 's2') };
+  s = updateSession(s, s.sessions[0].id, { splitIds: ['s1', 's2'], note: 'x' });
+  assert.equal(s.sessions[0].splitName, 'Push + Pull');
+});
