@@ -341,19 +341,4 @@ h1 { font-size: 34px; letter-spacing: -.025em; line-height: 1.15; margin: 10px 0
 .hold.holding::after { --turn: 360deg; transition: --turn 1.5s linear; }
 .start.hold:active { opacity: 1; }
 
-/* ---------- campus map ---------- */
-.cmap { position: relative; aspect-ratio: 360 / 260; margin: 10px 0 6px; border-radius: 18px; overflow: hidden; background: var(--surface-2); }
-.cmap svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-.cmap .path path { fill: none; stroke: var(--muted); stroke-opacity: .28; stroke-width: 2; }
-.cmap .river path { fill: none; stroke: #3f8fd8; stroke-opacity: .45; stroke-width: 9; }
-.cmap .water path { fill: #3f8fd8; fill-opacity: .45; }
-.cmap .bld path { fill: var(--muted); fill-opacity: .4; }
-.cmap .bld path.on { fill: var(--accent); fill-opacity: 1; }
-.cmap .door circle { fill: var(--sheet); stroke: var(--accent); stroke-width: 2; }
-.cmap text { font-size: 10px; font-weight: 600; text-anchor: middle; fill: var(--fg); fill-opacity: .75; paint-order: stroke; stroke: var(--surface-2); stroke-width: 2.5px; pointer-events: none; }
-.cmap text.on { font-size: 14px; font-weight: 700; fill-opacity: 1; stroke-width: 4px; }
-.cmap .osm { position: absolute; right: 8px; bottom: 5px; font-size: 9px; color: var(--muted); pointer-events: none; }
-.maplink { display: flex; align-items: center; gap: 12px; padding: 10px 0; text-decoration: none; color: var(--accent); font-weight: 600; font-size: 15px; }
-.maplink strong { color: var(--fg); font-size: 17px; }
-.maplink .small { font-weight: 400; }
 [data-theme=light] .tick[type=checkbox]:checked, [data-theme=light] .task input[type=checkbox]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
