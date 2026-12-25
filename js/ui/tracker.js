@@ -168,8 +168,8 @@ export function makeTracker(cfg) {
         people,
         others.length ? h('label', {}, T.howLong) : null,
         h('div.chips', {},
-          cfg.durations.map(m => h('button.chip', { onclick: () => go(m) }, `${m} min`)),
-          h('button.chip', { onclick: () => askMinutes('How long?', 60, 'Start', go) }, 'Other…')));
+          cfg.durations.map(m => h('button.chip.go', { onclick: () => go(m) }, `${m} min`)),
+          h('button.chip.go', { onclick: () => askMinutes('How long?', 60, 'Start', go) }, 'Other…')));
     });
   }
 
@@ -298,9 +298,9 @@ export function makeTracker(cfg) {
       armReminder(slice().activeSession);
     };
     return h('div.chips', {},
-      h('button.chip', { onclick: () => ext(15) }, '+15 min'),
-      h('button.chip', { onclick: () => ext(30) }, '+30 min'),
-      h('button.chip', { onclick: () => askMinutes('How much longer?', 20, 'Add time', ext) }, 'Other…'));
+      h('button.chip.go', { onclick: () => ext(15) }, '+15 min'),
+      h('button.chip.go', { onclick: () => ext(30) }, '+30 min'),
+      h('button.chip.go', { onclick: () => askMinutes('How much longer?', 20, 'Add time', ext) }, 'Other…'));
   }
 
   function showStop() { openSheet('Stop session', close => h('div', {}, stopButtons(close))); }

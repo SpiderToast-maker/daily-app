@@ -6,7 +6,12 @@ import UserNotifications
 // so every reinstall moves them: they are set again each time the app opens.
 enum Expiry {
     static let prefix = "expiry-"
-    private static let minutesBefore = [12 * 60, 6 * 60, 2 * 60, 5]
+    private static let key = "expiryMinutes"
+    // How long before the end to warn, chosen in Settings. Kept on the phone, so it also holds after a reinstall.
+    static var minutesBefore: [Int] {
+        get { UserDefaults.standard.array(forKey: key) as? [Int] ?? [12 * 60, 6 * 60, 2 * 60, 5] }
+        set { UserDefaults.standard.set(newValue.filter { $0 > 0 && $0 < 7 * 24 * 60 }, forKey: key) }
+    }
 
     static var date: Date? {
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
@@ -24,7 +29,7 @@ enum Expiry {
         let center = UNUserNotificationCenter.current()
         let allowed = await center.notificationSettings().authorizationStatus == .authorized
         let waiting = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(prefix) }.count
-        return ["end": (date?.timeIntervalSince1970 ?? 0) * 1000, "allowed": allowed, "waiting": waiting]
+        return ["end": (date?.timeIntervalSince1970 ?? 0) * 1000, "allowed": allowed, "waiting": waiting, "minutes": minutesBefore]
     }
 
     // A real notification 5 seconds from now, to see and hear that they work.
@@ -42,12 +47,13 @@ enum Expiry {
     static func schedule() async {
         let center = UNUserNotificationCenter.current()
         guard let end = date, (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
-        center.removePendingNotificationRequests(withIdentifiers: minutesBefore.map { "\(prefix)\($0)" })
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
         for m in minutesBefore {
             let seconds = end.addingTimeInterval(-Double(m) * 60).timeIntervalSinceNow
             guard seconds > 0 else { continue }
             let content = UNMutableNotificationContent()
-            content.title = "Ripple stops working in \(m < 60 ? "\(m) minutes" : "\(m / 60) hours")"
+            content.title = "Ripple stops working in \(m < 60 ? "\(m) minutes" : m == 60 ? "1 hour" : "\(m / 60) hours")"
             content.body = "Connect the iPhone to the laptop, unlock it and tell any agent: reinstall Ripple. Your data stays."
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)

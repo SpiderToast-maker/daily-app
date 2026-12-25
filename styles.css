@@ -352,3 +352,11 @@ h1 { font-size: 34px; letter-spacing: -.025em; line-height: 1.15; margin: 10px 0
   -webkit-mask: linear-gradient(transparent, #000 40%, #000 60%, transparent); mask: linear-gradient(transparent, #000 40%, #000 60%, transparent); }
 .wheel::-webkit-scrollbar { display: none; }
 .wheel button { display: block; width: 100%; height: 44px; scroll-snap-align: center; font-size: 25px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+.warn.chips { display: grid; grid-template-columns: repeat(4, 1fr); }
+.warn .chip { min-width: 0; padding: 11px 0; font-size: 14px; background: var(--surface-2); }
+.warn .chip.on { background: var(--accent); color: var(--on); }
+
+/* Light theme: black buttons. Choices (chips that stay selected, segments) keep their light look. */
+[data-theme=light] :is(.btn:not(.primary), .fab, .chip.go), [data-theme=light] .sheet :is(.btn:not(.primary), .chip.go) { background: #15171c; color: #ffffff; }
+[data-theme=light] .btn.danger, [data-theme=light] .sheet .btn.danger { color: #ff9d9d; }

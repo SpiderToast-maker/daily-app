@@ -3,7 +3,7 @@ import { exportBackup, importBackup, KEY } from '../lib/store.js';
 import { addSplit, renameSplit, moveSplit, deleteSplit, setInRotation } from '../lib/gym.js';
 import { renameProfile, recolorProfile, switchProfile, deleteProfile, currentProfile, profileColor, hasPin, setProfilePin, PROFILE_COLORS } from '../lib/profiles.js';
 import { avatar, colorPicker, newProfileSheet, askPin, choosePin } from './profiles.js';
-import { isNative, expiryNative, expiryLine, testNotificationNative } from '../lib/native.js';
+import { isNative, expiryNative, expiryLine, setWarningsNative, testNotificationNative } from '../lib/native.js';
 import { THEMES, themeOf } from '../lib/themes.js';
 import { h, saveFile, pickFile, toast, openSheet } from './dom.js';
 
@@ -93,11 +93,26 @@ export function render(root) {
   ));
 }
 
-// iOS app only: when it has to be installed again, and a way to see that notifications work.
+// iOS app only: when it has to be installed again, and which warnings come before that.
+const WARN = [[1440, '24 h'], [720, '12 h'], [360, '6 h'], [180, '3 h'], [120, '2 h'], [60, '1 h'], [30, '30 min'], [5, '5 min']];
 function reinstallCard() {
   const line = h('p.small', { style: { marginTop: 0 } }, 'Checking…');
-  expiryNative().then(x => { line.textContent = expiryLine(x); }, () => { line.textContent = 'Could not check.'; });
+  const chips = h('div.chips.warn', {});
+  const show = x => {
+    line.textContent = expiryLine(x);
+    chips.replaceChildren(...WARN.map(([m, t]) => {
+      const on = x.minutes.includes(m);
+      return h('button', {
+        className: `chip${on ? ' on' : ''}`, 'aria-pressed': String(on),
+        onclick: () => setWarningsNative(on ? x.minutes.filter(v => v !== m) : [...x.minutes, m]).then(show, failed),
+      }, t);
+    }));
+  };
+  const failed = () => { line.textContent = 'Could not check.'; };
+  expiryNative().then(show, failed);
   return h('div.card', {}, line,
+    h('label', {}, 'Warn me before'), chips,
+    h('p.small.muted', {}, 'Set again by itself after every reinstall, when you open Ripple.'),
     h('button.btn.block', {
       onclick: async () => {
         const ok = await testNotificationNative().catch(() => false);

@@ -55,5 +55,6 @@ test('expiryLine says when the app stops and whether the warnings are set', () =
   const end = +new Date(2027, 0, 1, 22, 14);
   assert.match(expiryLine({ end, allowed: true, waiting: 4 }), /^Works until .*22:14.*4 warnings set/);
   assert.match(expiryLine({ end, allowed: false, waiting: 0 }), /OFF/);
+  assert.match(expiryLine({ end, allowed: true, waiting: 0 }), /No warnings set/);
   assert.match(expiryLine({ end: 0, allowed: true, waiting: 0 }), /Could not read/);
 });

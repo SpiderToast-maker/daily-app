@@ -13,7 +13,7 @@ source: `build.sh` copies them in, so rebuild after changing them.
     ios/build.sh install    # sign and install on the connected iPhone
 
 With a free Apple ID the app stops opening after 7 days: run `install` again (steps in `REINSTALL.md`). That keeps
-the data. `Expiry.swift` sends notifications 12 h, 6 h, 2 h and 5 min before the end.
+the data. `Expiry.swift` sends notifications before the end, at the times chosen in Settings → Reinstall.
 Do not delete the app from the phone to "reinstall" it: that deletes its data.
 
 ## Moving the data from the web app

@@ -11,7 +11,7 @@ Apple ID, so it stops opening 7 days after each install. Installing it again ove
 
    In PowerShell the same line works too.
 3. Done means: the last line says `INSTALLED. Works until <date>`. Tell Cristi that date.
-4. Ask Cristi to **open Ripple once**. That moves the warnings (12 h, 6 h, 2 h and 5 min before the end) to the new date.
+4. Ask Cristi to **open Ripple once**. That moves the warnings (times chosen in Ripple: Settings → Reinstall) to the new date.
 
 ## Never
 - Never delete Ripple from the phone and never change the bundle ID: both lose Cristi's data.
