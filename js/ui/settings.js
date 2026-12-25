@@ -51,7 +51,7 @@ export function render(root) {
 
     on.gym || on.study ? h('h3', {}, 'Timer reminder') : null,
     on.gym || on.study ? h('div.card', {}, h('p.small.muted', {}, isNative()
-      ? 'When a session reaches its expected end, Daily sends a notification with sound. "More time" moves it and "Stop" cancels it.'
+      ? 'When a session reaches its expected end, an alarm rings, also in silent mode. "More time" moves it and "Stop" cancels it.'
       : 'When you start a session the app makes a calendar event with an alarm at your expected end time. Tap "Add to Calendar" when iPhone asks.')) : null,
 
     on.gym ? [h('h3', {}, 'Split days'), h('div.card', {}, splitsEditor(s, gymApply, GYM_WORDS))] : null,

@@ -1,4 +1,7 @@
+import ActivityKit
+import AlarmKit
 import Foundation
+import SwiftUI
 import UserNotifications
 
 struct Reminder: Sendable {
@@ -17,29 +20,67 @@ struct Reminder: Sendable {
 enum Reminders {
     @MainActor private static var latest = 0
 
-    // Makes the waiting notifications exactly `list`. Returns false when notifications are not allowed.
-    // iOS asks for permission the first time there is something to schedule.
+    // Makes the waiting reminders exactly `list`. Returns false when iPhone allows neither alarms nor
+    // notifications. iOS asks for permission the first time there is something to schedule.
     @MainActor static func replaceAll(with list: [Reminder]) async -> Bool {
         latest += 1
         let mine = latest
-        let center = UNUserNotificationCenter.current()
-        center.removeAllPendingNotificationRequests()
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        if #available(iOS 26.1, *) { Alarms.cancelAll() }
         if list.isEmpty { return true }
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
-        for r in list {
+
+        // An alarm rings until it is stopped, also in silent mode and Focus. A notification does not,
+        // so it is only used when alarms are not allowed.
+        var useAlarms = false
+        if #available(iOS 26.1, *) { useAlarms = await Alarms.allowed() }
+        if !useAlarms {
+            guard (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) == true else { return false }
+        }
+        for r in list where r.at > Date() {
             // A newer list (say, Stop was tapped) replaced this one while we waited.
             guard mine == latest else { return true }
-            let seconds = r.at.timeIntervalSinceNow
-            guard seconds > 0 else { continue }
-            let content = UNMutableNotificationContent()
-            content.title = r.title
-            content.body = r.body
-            content.sound = .default
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
-            do { try await center.add(UNNotificationRequest(identifier: r.id, content: content, trigger: trigger)) } catch { return false }
-            if mine != latest { center.removePendingNotificationRequests(withIdentifiers: [r.id]) }
+            do {
+                if #available(iOS 26.1, *), useAlarms {
+                    let id = try await Alarms.schedule(r)
+                    if mine != latest { try? AlarmManager.shared.cancel(id: id) }
+                } else {
+                    try await notify(r)
+                    if mine != latest { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [r.id]) }
+                }
+            } catch { return false }
         }
         return true
+    }
+
+    private static func notify(_ r: Reminder) async throws {
+        let content = UNMutableNotificationContent()
+        content.title = r.title
+        content.body = r.body
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, r.at.timeIntervalSinceNow), repeats: false)
+        try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: r.id, content: content, trigger: trigger))
+    }
+}
+
+@available(iOS 26.0, *)
+struct SessionAlarm: AlarmMetadata {}
+
+@available(iOS 26.1, *)
+enum Alarms {
+    static func allowed() async -> Bool {
+        (try? await AlarmManager.shared.requestAuthorization()) == .authorized
+    }
+
+    static func cancelAll() {
+        for a in (try? AlarmManager.shared.alarms) ?? [] { try? AlarmManager.shared.cancel(id: a.id) }
+    }
+
+    static func schedule(_ r: Reminder) async throws -> UUID {
+        let id = UUID()
+        let alert = AlarmPresentation.Alert(title: "\(r.title)")
+        let attributes = AlarmAttributes<SessionAlarm>(presentation: AlarmPresentation(alert: alert), tintColor: .blue)
+        _ = try await AlarmManager.shared.schedule(id: id, configuration: .alarm(schedule: .fixed(r.at), attributes: attributes, sound: .default))
+        return id
     }
 }
 

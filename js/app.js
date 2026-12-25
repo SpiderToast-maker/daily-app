@@ -27,7 +27,7 @@ async function syncNative() {
   if (!isNative()) return;
   const states = profiles.list.map(p => ({ key: p.key, name: p.name, state: p.key === key ? state : loadState(localStorage, p.key) }));
   const list = remindersFor(states);
-  if (!(await syncReminders(list)) && list.length) toast('Notifications are off: allow them in iPhone Settings → Daily', 5000);
+  if (!(await syncReminders(list)) && list.length) toast('Alarms are off: allow them in iPhone Settings → Daily', 5000);
 }
 
 export function update(fn, { render: rerender = true } = {}) {

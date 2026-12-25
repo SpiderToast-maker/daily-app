@@ -7,7 +7,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 stage="$HOME/daily-ios" # outside /mnt/c: faster, and no build files in the repo
 web="$stage/Sources/Daily/Web"
 mkdir -p "$web"
-cp "$root"/ios/{Package.swift,xtool.yml} "$stage/"
+cp "$root"/ios/{Package.swift,xtool.yml,Info.plist} "$stage/"
 cp "$root/icons/icon-512.png" "$stage/icon.png"
 rsync -a --delete --exclude Web "$root/ios/Sources/" "$stage/Sources/"
 rsync -a --delete --delete-excluded --include='/index.html' --include='/styles.css' --include='/manifest.webmanifest' \

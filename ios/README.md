@@ -4,7 +4,7 @@ A small SwiftUI app that shows the bundled web app in a WKWebView, offline. The 
 source: `build.sh` copies them in, so rebuild after changing them.
 
 - `WebView.swift`: serves the files at `daily://app/`, shows alert/confirm/prompt, opens outside links, share sheet for backups.
-- `Reminders.swift`: notifications at a session's expected end. The page sends the full list (`js/lib/native.js`).
+- `Reminders.swift`: an alarm (AlarmKit, rings in silent mode) at a session's expected end; a notification if alarms are not allowed. The page sends the full list (`js/lib/native.js`).
 
 ## Build and install (in WSL, with xtool)
     ios/build.sh            # build only
