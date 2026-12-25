@@ -20,6 +20,8 @@ Apple ID, so it stops opening 7 days after each install. Installing it again ove
 ## If it fails
 - "No iPhone on USB": replug the cable, unlock, tap Trust, open Apple Devices, run it again.
 - It hangs until the limit: replug the cable, keep the screen on, run it again. If it still hangs, restart the iPhone.
+- `ani.sidestore.io ... HTTP 502` (or another 5xx): the server xtool uses for signing is down for a moment. Nothing changed
+  on the phone; try again after a few minutes. This is why Ripple should not be left to the last hour.
 - The app says "Untrusted Developer": iPhone Settings → General → VPN & Device Management → the Apple ID → Trust.
 - It asks for Developer Mode: iPhone Settings → Privacy & Security → Developer Mode.
 - `xtool devices` never exits: do not use it.
