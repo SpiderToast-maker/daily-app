@@ -4,6 +4,7 @@ import UserNotifications
 // The whole app is the Daily web app, bundled and run offline in a WKWebView (see WebView.swift).
 @main
 struct DailyApp: App {
+    @Environment(\.scenePhase) private var phase
     // Set by the page (action "theme"); kept so the next launch starts in the right colour.
     @AppStorage("themeLight") private var light = false
     @AppStorage("themeBg") private var bg = "#000000"
@@ -16,6 +17,9 @@ struct DailyApp: App {
                 .ignoresSafeArea()
                 .background(Color(hex: bg).ignoresSafeArea())
                 .preferredColorScheme(light ? .light : .dark)
+        }
+        .onChange(of: phase, initial: true) { _, now in
+            if now == .active { Task { await Expiry.schedule() } }
         }
     }
 }

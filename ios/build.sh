@@ -21,4 +21,19 @@ if [ "${1:-}" = install ]; then
   fi
 fi
 cd "$stage"
-if [ "${1:-}" = install ]; then xtool dev run -c release; else xtool dev build -c release; fi
+if [ "${1:-}" != install ]; then xtool dev build -c release; exit; fi
+timeout 330 xtool dev run -c release
+# Each install brings a new 7 day profile: show when the newest one ends.
+profiles="$(mktemp -d)"
+ideviceprovision copy "$profiles" >/dev/null || true
+echo
+python3 - "$profiles" <<'PY'
+import glob, plistlib, sys
+ends = []
+for f in glob.glob(sys.argv[1] + '/*'):
+    d = open(f, 'rb').read()
+    p = plistlib.loads(d[d.index(b'<?xml'):d.index(b'</plist>') + 8])
+    if p['Entitlements']['application-identifier'].endswith('com.dailyapp.daily'): ends.append(p['ExpirationDate'])
+from datetime import timezone
+print('INSTALLED. Works until', max(ends).replace(tzinfo=timezone.utc).astimezone().strftime('%Y-%m-%d %H:%M') if ends else '7 days from now')
+PY

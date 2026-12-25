@@ -25,8 +25,11 @@ enum Reminders {
     @MainActor static func replaceAll(with list: [Reminder]) async -> Bool {
         latest += 1
         let mine = latest
-        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         if #available(iOS 26.1, *) { Alarms.cancelAll() }
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { !$0.hasPrefix(Expiry.prefix) }
+        guard mine == latest else { return true }
+        center.removePendingNotificationRequests(withIdentifiers: old)
         if list.isEmpty { return true }
 
         // An alarm rings until it is stopped, also in silent mode and Focus. A notification does not,
