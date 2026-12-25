@@ -40,6 +40,15 @@ export function openSheet(title, content) {
   return { close, el: backdrop };
 }
 
+// A column of numbers 0–max that scrolls and snaps, like the iPhone timer. value() is the one in the middle.
+export function wheel(max, start, unit) {
+  const ROW = 44; // same as .wheel button in styles.css
+  const list = h('div.wheel', { role: 'group', 'aria-label': unit }, [...Array(max + 1)].map((_, i) =>
+    h('button', { onclick: () => list.scrollTo({ top: i * ROW, behavior: 'smooth' }) }, String(i))));
+  requestAnimationFrame(() => { list.scrollTop = start * ROW; });
+  return { el: h('div.wheelbox', {}, list, h('span', {}, unit)), value: () => Math.min(max, Math.max(0, Math.round(list.scrollTop / ROW))) };
+}
+
 export function toast(msg, ms = 2600) {
   document.querySelectorAll('.toast').forEach(x => x.remove());
   const t = h('div.toast', {}, msg);

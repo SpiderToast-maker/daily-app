@@ -74,7 +74,7 @@ export function render(root) {
       h('button.btn.block', { onclick: doImport }, 'Restore from backup…')),
 
     on.gym || on.study ? h('h3', {}, 'Timer') : null,
-    on.gym || on.study ? h('div.card', {}, h('p.small.muted', {}, 'Hold Start for 1.5 seconds to start one hour right away.'), h('p.small.muted', {}, isNative()
+    on.gym || on.study ? h('div.card', {}, h('p.small.muted', {}, 'Hold Start for 1 second to start one hour right away.'), h('p.small.muted', {}, isNative()
       ? 'When a session reaches its expected end, an alarm rings, also in silent mode. "More time" moves it and "Stop" cancels it.'
       : 'When you start a session the app makes a calendar event with an alarm at your expected end time. Tap "Add to Calendar" when iPhone asks.')) : null,
 

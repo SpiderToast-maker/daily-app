@@ -9,7 +9,7 @@ import {
   buildIcs, localDayKey, updateSession, deleteSession, addManualSession, addSplit, weekBlocks, sessionSplitIds, nextSplit,
 } from '../lib/gym.js';
 import { isNative } from '../lib/native.js';
-import { h, openSheet, toast, fmtTime, fmtDuration, fmtClock, fmtDay, toLocalInput, fromLocalInput } from './dom.js';
+import { h, wheel, openSheet, toast, fmtTime, fmtDuration, fmtClock, fmtDay, toLocalInput, fromLocalInput } from './dom.js';
 import { splitsEditor } from './settings.js';
 
 // Like el.append, but skips null/false (el.append would print them as text).
@@ -121,7 +121,7 @@ export function makeTracker(cfg) {
   }
 
   // Start: tap to choose how long, hold for HOLD_MS to start one hour right away (a ring fills meanwhile).
-  const HOLD_MS = 1500;
+  const HOLD_MS = 1000;
   function startButton(s) {
     const next = cfg.rotation ? nextSplit(s) : null;
     let timer = null, held = false;
@@ -169,14 +169,20 @@ export function makeTracker(cfg) {
         others.length ? h('label', {}, T.howLong) : null,
         h('div.chips', {},
           cfg.durations.map(m => h('button.chip', { onclick: () => go(m) }, `${m} min`)),
-          h('button.chip', { onclick: () => { const m = askMinutes('How many minutes?', 120); if (m) go(m); } }, 'Other…')));
+          h('button.chip', { onclick: () => askMinutes('How long?', 60, 'Start', go) }, 'Other…')));
     });
   }
 
-  function askMinutes(question, dflt) {
-    const v = prompt(question, String(dflt));
-    const n = Math.round(Number(v));
-    return Number.isFinite(n) && n > 0 && n <= 600 ? n : null;
+  // A sheet with an hours and a minutes wheel; calls done(minutes) on the button.
+  function askMinutes(title, dflt, button, done) {
+    openSheet(title, close => {
+      const hours = wheel(10, Math.floor(dflt / 60), 'hours'), mins = wheel(59, dflt % 60, 'min');
+      return h('div', {},
+        h('div.wheels', {}, hours.el, mins.el),
+        h('button.btn.primary.block', {
+          onclick: () => { const m = hours.value() * 60 + mins.value(); if (!m) { toast('Choose at least 1 minute'); return; } close(); done(m); },
+        }, button));
+    });
   }
 
   // ---------- running ----------
@@ -294,7 +300,7 @@ export function makeTracker(cfg) {
     return h('div.chips', {},
       h('button.chip', { onclick: () => ext(15) }, '+15 min'),
       h('button.chip', { onclick: () => ext(30) }, '+30 min'),
-      h('button.chip', { onclick: () => { const m = askMinutes('How many more minutes?', 20); if (m) ext(m); } }, 'Other…'));
+      h('button.chip', { onclick: () => askMinutes('How much longer?', 20, 'Add time', ext) }, 'Other…'));
   }
 
   function showStop() { openSheet('Stop session', close => h('div', {}, stopButtons(close))); }
