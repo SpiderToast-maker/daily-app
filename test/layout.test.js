@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayPieces, allDayOn, layoutLanes, hourRange, courseHue, nowAndNext } from '../js/lib/layout.js';
+import { dayPieces, allDayOn, layoutLanes, hourRange, courseHue, nowAndNext, splitTitle } from '../js/lib/layout.js';
 
 const ev = (id, d, h1, m1, h2, m2, extra = {}) => ({
   id, title: id, start: new Date(2026, 11, d, h1, m1).toISOString(), end: new Date(2026, 11, d, h2, m2).toISOString(), ...extra,
@@ -59,4 +59,10 @@ test('a chosen course colour wins for every event with that title; unknown title
   assert.equal(eventHue('signals  AND systems', colors), 205);
   assert.equal(eventHue('Calculus', colors), courseHue('Calculus'));
   assert.equal(eventHue('Calculus'), courseHue('Calculus'));
+});
+
+test('splitTitle takes a TimeEdit title apart and leaves other titles whole', () => {
+  assert.deepEqual(splitTitle('Math 1. 5EZA0, Lecture'), { name: 'Math 1', code: '5EZA0', kind: 'Lecture' });
+  assert.deepEqual(splitTitle('Programming and engineering challenge. 5EWC0, CBL group meeting'), { name: 'Programming and engineering challenge', code: '5EWC0', kind: 'CBL group meeting' });
+  assert.deepEqual(splitTitle('Dentist, 10 am'), { name: 'Dentist, 10 am', code: '', kind: '' });
 });

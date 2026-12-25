@@ -1,5 +1,5 @@
 // Bridge to the iOS app (ios/). In a normal browser every function here does nothing.
-// The app answers with a promise: { action: 'reminders' | 'saveFile' | 'sha256', ... }.
+// The app answers with a promise: { action: 'reminders' | 'saveFile' | 'sha256' | 'theme', ... }.
 const port = () => globalThis.webkit?.messageHandlers?.daily;
 export const isNative = () => !!port();
 
@@ -35,6 +35,14 @@ export async function syncReminders(list) {
 
 // SHA-256 as hex. The app's daily:// address may not count as secure, and then crypto.subtle is missing.
 export const sha256Native = text => port().postMessage({ action: 'sha256', text });
+
+// Status bar text and the colour behind the page follow the theme.
+let shown = null;
+export function themeNative({ id, bg, light }) {
+  if (!isNative() || id === shown) return;
+  shown = id;
+  port().postMessage({ action: 'theme', bg, light }).catch(() => { shown = null; });
+}
 
 // Opens the share sheet for a text file. Resolves to false when it was cancelled.
 export const saveFileNative = (name, text) => port().postMessage({ action: 'saveFile', name, text });

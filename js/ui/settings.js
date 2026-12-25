@@ -4,6 +4,7 @@ import { addSplit, renameSplit, moveSplit, deleteSplit } from '../lib/gym.js';
 import { renameProfile, recolorProfile, switchProfile, deleteProfile, currentProfile, profileColor, hasPin, setProfilePin, PROFILE_COLORS } from '../lib/profiles.js';
 import { avatar, colorPicker, newProfileSheet, askPin, choosePin } from './profiles.js';
 import { isNative } from '../lib/native.js';
+import { THEMES, themeOf } from '../lib/themes.js';
 import { h, saveFile, pickFile, toast, openSheet } from './dom.js';
 
 const gymApply = fn => update(fn);
@@ -20,6 +21,12 @@ export function render(root) {
   // h() skips null and flattens arrays; root.append would print them as text.
   root.append(h('div', {},
     h('h1', {}, 'Settings'),
+
+    h('h3', {}, 'Theme'),
+    h('div.themes', { role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(t => h('button', {
+      className: themeOf(s) === t ? 'on' : '', role: 'radio', 'aria-checked': String(themeOf(s) === t),
+      onclick: () => update(x => ({ ...x, settings: { ...x.settings, theme: t.id } })),
+    }, h('span.tprev', { 'data-theme': t.id }, h('b'), h('i', { style: { '--c': '#f5a94b' } }), h('i', { style: { '--c': '#5fd08a' } })), t.name))),
 
     h('h3', {}, 'People on this phone'),
     h('div.card', {},
@@ -80,7 +87,7 @@ export function render(root) {
       h('p.small.muted', {}, 'Reload the CS231n and Communication Interfaces plans. Your own courses stay; the two plans lose their checkmarks.'),
       h('button.btn.block.danger', { onclick: resetCourses }, 'Reset course plans'))] : null,
 
-    h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Daily · v3'),
+    h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Daily · v4'),
   ));
 }
 

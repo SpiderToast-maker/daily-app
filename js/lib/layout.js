@@ -49,6 +49,13 @@ export function hourRange(pieces, minFrom = 8, minTo = 18) {
   return [Math.max(0, h0), Math.min(24, h1)];
 }
 
+// TimeEdit titles look like "Math 1. 5EZA0, Lecture": { name: 'Math 1', code: '5EZA0', kind: 'Lecture' }.
+// Any other title is all name.
+export function splitTitle(title) {
+  const m = /^(.+?)\.?\s+(\d[A-Z][A-Z0-9]{3})(?:,\s*(.*))?$/s.exec(String(title || '').trim());
+  return m ? { name: m[1], code: m[2], kind: m[3] || '' } : { name: String(title || ''), code: '', kind: '' };
+}
+
 // The same course whatever its case or spacing.
 export const courseKey = title => String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
 

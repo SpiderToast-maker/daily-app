@@ -4,7 +4,7 @@ import {
   addTask, editTask, deleteTask, moveTask, setStartDate, todayLocal, nextWeekId,
   weekStatus, tasksBehind, nextTask, weekIndex,
 } from '../lib/courses.js';
-import { courseHue } from '../lib/layout.js';
+import { listHue } from '../lib/themes.js';
 import { h, openSheet, toast } from './dom.js';
 
 let openCourseId = null;
@@ -17,21 +17,11 @@ const fmtRange = r => {
 };
 const updateCourse = (id, fn) => update(s => ({ ...s, courses: s.courses.map(c => (c.id === id ? fn(c) : c)) }));
 
-const tone = c => ({ '--h': String(courseHue(c.name)) });
+const tone = c => ({ '--h': String(listHue(getState().courses.findIndex(x => x.id === c.id))) });
 const pct = p => (p.total ? Math.round((100 * p.done) / p.total) : 0);
 const openCourse = id => { openCourseId = id; openWeeks = null; scrollPending = true; update(x => x); window.scrollTo(0, 0); };
 
-// A progress ring with the percentage in the middle.
-function ring(value, size = 56) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const r = 22, len = 2 * Math.PI * r;
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 56 56'); svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = `<circle cx="28" cy="28" r="${r}" fill="none" stroke="rgba(245,245,245,.12)" stroke-width="5"/>`
-    + `<circle cx="28" cy="28" r="${r}" fill="none" stroke="hsl(var(--h) 75% 66%)" stroke-width="5" stroke-linecap="round"`
-    + ` stroke-dasharray="${(len * value) / 100} ${len}" transform="rotate(-90 28 28)"/>`;
-  return h('div.ring', { style: { width: `${size}px`, height: `${size}px` } }, svg, h('span', {}, `${value}%`));
-}
+const bar = value => h('div.track', {}, h('i', { style: { width: `${value}%` } }));
 
 export function render(root) {
   const s = getState();
@@ -44,34 +34,19 @@ function renderList(root, s) {
   let leftThisWeek = 0;
   for (const c of s.courses) { const w = c.weeks.find(x => x.id === currentWeekId(c, today)); if (w) leftThisWeek += w.tasks.filter(t => !t.done).length; }
   root.append(h('h1', {}, 'Learn'));
-  if (s.courses.length) root.append(h('p.muted.small.learn-sum', {}, leftThisWeek ? `${leftThisWeek} task${leftThisWeek > 1 ? 's' : ''} left this week` : 'Nothing left this week'));
+  if (s.courses.length) root.append(h('p.m', {}, leftThisWeek ? `${leftThisWeek} task${leftThisWeek > 1 ? 's' : ''} left this week` : 'Nothing left this week'));
 
+  const list = h('div.learn');
+  root.append(list);
   for (const c of s.courses) {
     const p = progress(c);
-    const cw = c.weeks.find(w => w.id === currentWeekId(c, today));
-    const nw = cw ? null : c.weeks.find(w => w.id === nextWeekId(c, today));
-    const behind = tasksBehind(c, today);
     const nx = nextTask(c, today);
-    const wkDone = cw ? cw.tasks.filter(t => t.done).length : 0;
-    const card = h('div.ccard', { style: tone(c) },
-      h('button.ccard-main', { onclick: () => openCourse(c.id) },
-        ring(pct(p)),
-        h('div.grow', {},
-          h('div.cname', {}, c.name),
-          h('div.small.muted', {}, cw ? `${cw.label} · ${cw.title}` : nw ? `Starts ${fmtRange(weekRange(c, nw)).split(' – ')[0]} · ${nw.title}` : p.total && p.done === p.total ? 'Plan finished' : 'Between weeks'),
-          h('div.cmeta', {},
-            cw ? h('span.pill-s', {}, `This week ${wkDone}/${cw.tasks.length}`) : null,
-            behind ? h('span.pill-s.warnp', {}, `${behind} behind`) : null,
-            h('span.small.muted', {}, `${p.done}/${p.total} tasks`))),
-        h('span.chev', {}, '›')),
-      // Tick the next task without opening the course.
-      nx ? h('div.upnext', {},
-        h('input', {
-          type: 'checkbox', 'aria-label': `Done: ${nx.task.text}`,
-          onchange: () => { updateCourse(c.id, x => toggleTask(x, nx.week.id, nx.task.id)); toast('Nice, done'); },
-        }),
-        h('div.grow', {}, h('div.small.muted', {}, `Up next · ${nx.week.label}`), h('div.txt', {}, nx.task.text))) : null);
-    root.append(card);
+    const nw = currentWeekId(c, today) ? null : c.weeks.find(w => w.id === nextWeekId(c, today));
+    const sub = nx ? nx.task.text : nw ? `Starts ${fmtRange(weekRange(c, nw)).split(' – ')[0]}` : p.total && p.done === p.total ? 'Finished' : 'Nothing planned';
+    list.append(h('button.co', { style: tone(c), onclick: () => openCourse(c.id) },
+      h('div.row.between', {}, h('span.n', {}, c.name), h('span.pc', {}, `${pct(p)}%`)),
+      h('div.m', {}, sub),
+      bar(pct(p))));
   }
   if (!s.courses.length) root.append(h('div.empty-day', {}, h('div.big', {}, 'No courses yet'), h('div.small.muted', {}, 'Add a course and plan it week by week.')));
   root.append(h('button.btn.block', {
@@ -119,20 +94,12 @@ function renderCourse(root, c) {
     h('div.row.between', {},
       h('button.link', { onclick: () => { openCourseId = null; update(x => x); } }, '‹ Courses'),
       h('button.icon.more', { onclick: () => courseMenu(c), 'aria-label': 'Course options' }, '⋯')),
-    h('div.chead', {},
-      ring(pct(p), 72),
-      h('div.grow', {},
-        h('h1', {}, c.name),
-        h('div.small.muted', {},
-          curW ? `Week ${weekIndex(c, cur)} of ${sorted.length} · ${fmtRange(weekRange(c, curW))}`
-            : nw ? `Starts ${fmtRange(weekRange(c, nw)).split(' – ')[0]}` : `${sorted.length} weeks · ${p.done}/${p.total} tasks`))),
-    behind ? h('button.behind', { onclick: () => { const w = sorted.find(x => weekStatus(c, x, today) === 'behind'); if (w) jump(w.id); } },
-      h('strong', {}, `${behind} task${behind > 1 ? 's' : ''} left from earlier weeks`),
-      h('span.small', {}, 'Catch up, or push the plan back a week from ⋯')) : null,
-    // Every week as a small tile: tap to jump to it.
-    h('div.wstrip', {}, sorted.map(w => h('button', {
-      className: `wtile ${weekStatus(c, w, today)}${w.id === cur ? ' cur' : ''}`, onclick: () => jump(w.id), 'aria-label': `${w.label}: ${w.title}`,
-    }, w.label))),
+    h('h1', {}, c.name),
+    h('div.m', {}, curW ? `Week ${weekIndex(c, cur)} of ${sorted.length} · ${fmtRange(weekRange(c, curW))}`
+      : nw ? `Starts ${fmtRange(weekRange(c, nw)).split(' – ')[0]}` : `${sorted.length} weeks`),
+    bar(pct(p)),
+    behind ? h('button.late', { onclick: () => { const w = sorted.find(x => weekStatus(c, x, today) === 'behind'); if (w) jump(w.id); } },
+      `${behind} task${behind > 1 ? 's' : ''} left from earlier weeks`, h('span', {}, '›')) : null,
     c.notes ? h('details.card.rules', {}, h('summary', {}, 'Notes & rules'), h('p.notes', {}, c.notes)) : null));
 
   let phase = null;
@@ -145,8 +112,7 @@ function renderCourse(root, c) {
         h('span.lbl', {}, st === 'done' && w.id !== cur ? '✓' : w.label),
         h('span.grow', {},
           h('div.wtitle', {}, w.title),
-          h('div.small.muted', {}, fmtRange(weekRange(c, w)), w.id === cur ? ' · this week' : st === 'behind' ? ' · behind' : ''),
-          w.tasks.length ? h('div.wbar', {}, h('div', { style: { width: `${(100 * done) / w.tasks.length}%` } })) : null),
+          h('div.small.muted', {}, fmtRange(weekRange(c, w)), w.id === cur ? ' · this week' : st === 'behind' ? ' · behind' : ''),),
         h('span.small.muted', {}, `${done}/${w.tasks.length}`)),
       w.warning ? h('div.warn', {}, w.warning) : null,
       w.tasks.map((t, i) => taskRow(c, w, t, i)),
@@ -171,7 +137,7 @@ function taskRow(c, w, t) {
       h('div.txt', {}, t.text),
       t.hint ? h('div.small.muted', {}, t.hint) : null,
       ref),
-    h('button.icon', { onclick: () => editTaskSheet(c, w, t), 'aria-label': 'Edit task' }, '✎'));
+    h('button.icon', { onclick: () => editTaskSheet(c, w, t), 'aria-label': 'Edit task' }, '⋯'));
 }
 
 function editTaskSheet(c, w, t) {

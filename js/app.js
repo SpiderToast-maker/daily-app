@@ -1,8 +1,9 @@
 // App entry: holds the current profile's state, saves it, renders the current tab.
 import { loadState, saveState, KEY } from './lib/store.js';
 import { dropSeedCourses } from './lib/pin.js';
-import { loadProfiles, saveProfiles, currentProfile, profileColor, hasPin } from './lib/profiles.js';
-import { isNative, remindersFor, syncReminders } from './lib/native.js';
+import { loadProfiles, saveProfiles, currentProfile, profileColor, hasPin, PROFILE_COLORS } from './lib/profiles.js';
+import { isNative, remindersFor, syncReminders, themeNative } from './lib/native.js';
+import { themeOf } from './lib/themes.js';
 import { h, toast } from './ui/dom.js';
 import * as gym from './ui/gym.js';
 import * as study from './ui/study.js';
@@ -109,7 +110,20 @@ async function openProfile() {
   }
 }
 
+// The person's theme. Their profile colour replaces the theme's accent, unless it is the default one.
+function applyTheme() {
+  const t = themeOf(state), el = document.documentElement;
+  const accent = profileColor(profiles, profiles.current);
+  el.dataset.theme = t.id;
+  try { localStorage.setItem('daily.theme', t.id); } catch { /* storage full */ }
+  el.toggleAttribute('data-own', accent !== PROFILE_COLORS[0]);
+  el.style.setProperty('--own', accent);
+  document.querySelector('meta[name=theme-color]').content = t.bg;
+  themeNative(t);
+}
+
 export function render() {
+  applyTheme();
   const nav = document.querySelector('nav');
   if (isLocked()) {
     nav.hidden = true;
@@ -124,9 +138,6 @@ export function render() {
     b.hidden = !shown.includes(b.dataset.tab);
     b.classList.toggle('active', b.dataset.tab === tab);
   }
-  // Each person's colour runs through the app (start button, tabs), so it is clear whose data this is.
-  const accent = profileColor(profiles, profiles.current);
-  document.documentElement.style.setProperty('--accent', accent);
   view.replaceChildren();
   const root = h('section.screen');
   view.append(root);

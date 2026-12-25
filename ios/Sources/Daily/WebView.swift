@@ -113,6 +113,10 @@ struct WebView: UIViewRepresentable {
             case "reminders":
                 let list = (body["list"] as? [[String: Any]] ?? []).compactMap(Reminder.init)
                 Task { @MainActor in replyHandler(await Reminders.replaceAll(with: list), nil) }
+            case "theme": // read by DailyApp
+                UserDefaults.standard.set(body["light"] as? Bool ?? false, forKey: "themeLight")
+                UserDefaults.standard.set(body["bg"] as? String ?? "#000000", forKey: "themeBg")
+                replyHandler(true, nil)
             case "sha256":
                 guard let text = body["text"] as? String else { return replyHandler(nil, "bad message") }
                 replyHandler(SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined(), nil)

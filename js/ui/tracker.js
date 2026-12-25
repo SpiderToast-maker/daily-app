@@ -79,7 +79,7 @@ export function makeTracker(cfg) {
     const stage = h('div.gym-stage');
     if (s.activeSession) renderRunning(stage, s);
     else renderIdle(stage, s);
-    root.append(stage);
+    root.append(h('h1', {}, cfg.title), stage);
   }
 
   function renderIdle(stage, s) {
@@ -92,8 +92,8 @@ export function makeTracker(cfg) {
         h('strong', {}, T.what),
         h('div.small.muted', {}, `${fmtDay(pending[0].start)} · ${fmtTime(pending[0].start)}–${fmtTime(pending[0].end)}${pending[0].with?.length ? ` · with ${pending[0].with.join(', ')}` : ''}${pending.length > 1 ? ` · +${pending.length - 1} more` : ''}`)) : null,
       h('button.start', { onclick: startFlow }, 'Start'),
-      h('p.muted.small', {}, statLine(stats, 'this month')),
-      h('button.btn.pill', { onclick: () => { view = 'calendar'; update(x => x); } }, 'Calendar'));
+      h('button.under', { onclick: () => { view = 'calendar'; update(x => x); } },
+        h('strong', {}, statLine(stats, 'this month')), h('span.muted', {}, 'Open calendar')));
   }
 
   // ---------- reminder ----------
