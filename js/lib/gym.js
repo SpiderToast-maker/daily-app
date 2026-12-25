@@ -104,6 +104,20 @@ export function buildIcs(active, now = new Date(), summary = 'Stop gym timer') {
 // Splits
 export const addSplit = (state, name) => ({ ...state, splits: [...state.splits, { id: uid(), name }] });
 export const renameSplit = (state, id, name) => ({ ...state, splits: state.splits.map(s => (s.id === id ? { ...s, name } : s)) });
+export const setInRotation = (state, id, on) => ({ ...state, splits: state.splits.map(s => (s.id === id ? { ...s, off: !on } : s)) });
+
+// The split day whose turn it is: the one after the last trained, in the order of the list. Days taken
+// out of the rotation (`off`) are skipped, also when they were the last thing trained.
+export function nextSplit(state) {
+  const turn = state.splits.filter(s => !s.off);
+  if (!turn.length) return null;
+  for (const s of [...state.sessions].sort((a, b) => b.start.localeCompare(a.start))) {
+    const at = Math.max(...sessionSplitIds(s).map(id => turn.findIndex(t => t.id === id)));
+    if (at >= 0) return turn[(at + 1) % turn.length];
+  }
+  return turn[0];
+}
+
 export const deleteSplit = (state, id) => ({ ...state, splits: state.splits.filter(s => s.id !== id) });
 export function moveSplit(state, id, delta) {
   const list = [...state.splits];

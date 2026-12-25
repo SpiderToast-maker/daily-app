@@ -6,7 +6,7 @@ import { uid } from '../lib/store.js';
 import { avatar } from './profiles.js';
 import {
   startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats, rangeStats,
-  buildIcs, localDayKey, updateSession, deleteSession, addManualSession, addSplit, weekBlocks, sessionSplitIds,
+  buildIcs, localDayKey, updateSession, deleteSession, addManualSession, addSplit, weekBlocks, sessionSplitIds, nextSplit,
 } from '../lib/gym.js';
 import { isNative } from '../lib/native.js';
 import { h, openSheet, toast, fmtTime, fmtDuration, fmtClock, fmtDay, toLocalInput, fromLocalInput } from './dom.js';
@@ -91,7 +91,7 @@ export function makeTracker(cfg) {
       pending.length ? h('button.card.pending', { onclick: () => askWorkout([{ pid: me(), sess: pending[0] }]) },
         h('strong', {}, T.what),
         h('div.small.muted', {}, `${fmtDay(pending[0].start)} · ${fmtTime(pending[0].start)}–${fmtTime(pending[0].end)}${pending[0].with?.length ? ` · with ${pending[0].with.join(', ')}` : ''}${pending.length > 1 ? ` · +${pending.length - 1} more` : ''}`)) : null,
-      h('button.start', { onclick: startFlow }, 'Start'),
+      startButton(s),
       h('button.under', { onclick: () => { view = 'calendar'; update(x => x); } },
         h('strong', {}, statLine(stats, 'this month')), h('span.muted', {}, 'Open calendar')));
   }
@@ -106,6 +106,39 @@ export function makeTracker(cfg) {
     toast(`Tap "Add" so your phone reminds you at ${fmtTime(active.expectedEnd)}`, 4000);
   }
 
+  // Starts the timer for this person and `others` (ids). In the gym each gets their own next split day.
+  function startNow(minutes, others = []) {
+    const now = new Date();
+    const ids = [me(), ...others.filter(id => !sliceOf(id)?.activeSession)];
+    const groupId = ids.length > 1 ? uid() : null;
+    const group = id => (groupId ? { groupId, with: ids.filter(i => i !== id).map(i => personOf(i)?.name || '') } : null);
+    const begin = id => x => (x.activeSession ? x : startSession(x, cfg.rotation ? nextSplit(x)?.id ?? null : null, minutes, now, group(id)));
+    for (const id of ids.slice(1)) applyTo(id, begin(id));
+    apply(begin(me()));
+    dismissedFor = null;
+    if (groupId) toast(`Timer started for ${ids.length} people`);
+    armReminder(slice().activeSession);
+  }
+
+  // Start: tap to choose how long, hold for HOLD_MS to start one hour right away (a ring fills meanwhile).
+  const HOLD_MS = 1500;
+  function startButton(s) {
+    const next = cfg.rotation ? nextSplit(s) : null;
+    let timer = null, held = false;
+    const b = h('button.start.hold', { 'aria-label': `Start${next ? ` ${next.name}` : ''}. Hold for one hour.` }, 'Start', next ? h('small', {}, next.name) : null);
+    const cancel = () => { clearTimeout(timer); timer = null; b.classList.remove('holding'); };
+    b.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      held = false;
+      b.classList.add('holding');
+      timer = setTimeout(() => { cancel(); held = true; if (b.isConnected) startNow(60); }, HOLD_MS);
+    });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, cancel);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('click', () => { if (!held) startFlow(); });
+    return b;
+  }
+
   // ---------- start: who (when there are other people) and how long ----------
   function startFlow() {
     const reg = getProfiles();
@@ -115,18 +148,7 @@ export function makeTracker(cfg) {
       .filter(x => x.st?.settings.sections[cfg.section]);
     const chosen = new Set();
     openSheet(others.length ? T.who : T.howLong, close => {
-      const go = minutes => {
-        close();
-        const now = new Date();
-        const ids = [reg.current, ...[...chosen].filter(id => !sliceOf(id)?.activeSession)];
-        const groupId = ids.length > 1 ? uid() : null;
-        const names = id => ids.filter(i => i !== id).map(i => personOf(i)?.name || '');
-        for (const id of ids.slice(1)) applyTo(id, x => (x.activeSession ? x : startSession(x, null, minutes, now, { groupId, with: names(id) })));
-        apply(x => startSession(x, null, minutes, now, groupId ? { groupId, with: names(reg.current) } : null));
-        dismissedFor = null;
-        if (groupId) toast(`Timer started for ${ids.length} people`);
-        armReminder(slice().activeSession);
-      };
+      const go = minutes => { close(); startNow(minutes, [...chosen]); };
       const meP = personOf(reg.current);
       const people = others.length ? h('div.chips.people-chips', {},
         h('button.chip.person-chip.on', { disabled: true, 'aria-pressed': 'true' }, avatar(meP, 'sm'), meP.name),

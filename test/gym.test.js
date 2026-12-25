@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { defaultState } from '../js/lib/store.js';
 import {
   startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats, rangeStats,
-  buildIcs, addSplit, renameSplit, moveSplit, deleteSplit, updateSession, deleteSession, addManualSession,
+  buildIcs, nextSplit, setInRotation, addSplit, renameSplit, moveSplit, deleteSplit, updateSession, deleteSession, addManualSession,
 } from '../js/lib/gym.js';
 
 const T0 = new Date('2026-12-06T17:00:00Z');
@@ -130,4 +130,19 @@ test('old one-split sessions read as a list; a deleted split day keeps its name 
   s = { ...s, splits: s.splits.filter(sp => sp.id !== 's2') };
   s = updateSession(s, s.sessions[0].id, { splitIds: ['s1', 's2'], note: 'x' });
   assert.equal(s.sessions[0].splitName, 'Push + Pull');
+});
+
+test('nextSplit follows the list, wraps round, and skips days out of the rotation', () => {
+  const did = (s, id, day) => addManualSession(s, { splitId: id, start: new Date(2026, 11, day, 10), end: new Date(2026, 11, day, 11) });
+  let s = defaultState();
+  assert.equal(nextSplit(s).id, 's1');
+  s = did(s, 's1', 1);
+  assert.equal(nextSplit(s).id, 's2');
+  assert.equal(nextSplit(setInRotation(s, 's2', false)).id, 's3');
+  assert.equal(nextSplit(did(s, 's4', 2)).id, 's1');
+  // Training a day that is out of the rotation does not move the turn.
+  assert.equal(nextSplit(did(setInRotation(s, 's4', false), 's4', 2)).id, 's2');
+  assert.equal(nextSplit(moveSplit(s, 's3', -1)).id, 's3');
+  assert.equal(nextSplit({ ...s, splits: s.splits.map(x => ({ ...x, off: true })) }), null);
+  assert.equal(nextSplit(setInRotation(setInRotation(s, 's2', false), 's2', true)).id, 's2');
 });

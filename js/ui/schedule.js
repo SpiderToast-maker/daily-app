@@ -4,6 +4,7 @@ import { parseIcs, mergeImported, expandWeekly } from '../lib/ics.js';
 import { uid } from '../lib/store.js';
 import { localDayKey } from '../lib/gym.js';
 import { dayPieces, allDayOn, layoutLanes, hourRange, courseHue, splitTitle, courseKey, COURSE_HUES, nowAndNext } from '../lib/layout.js';
+import { campusMap } from './campus.js';
 import { listHue } from '../lib/themes.js';
 import { h, openSheet, toast, pickFile, fmtTime, fmtDay, fmtDuration, pad } from './dom.js';
 
@@ -231,7 +232,7 @@ function renderList(root, s) {
 function showEvent(e) {
   openSheet(e.title, close => h('div', {},
     h('p', {}, fmtDay(e.start), ' · ', e.allDay ? 'All day' : `${fmtTime(e.start)}–${fmtTime(e.end)}`),
-    e.location ? h('p', {}, e.location) : null,
+    campusMap(e.location) ?? (e.location ? h('p', {}, e.location) : null),
     e.notes ? h('p.notes.muted', {}, e.notes) : null,
     h('p.small.muted', {}, e.source === 'timeedit' ? (e.edited ? 'From TimeEdit, changed by you' : 'From TimeEdit') : 'Your event'),
     h('button.btn.block', { onclick: () => { close(); editEvent(e); } }, 'Edit'),

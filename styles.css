@@ -123,11 +123,11 @@ nav svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-wi
 .wk .lbl { font-weight: 700; min-width: 54px; font-variant-numeric: tabular-nums; }
 .wk .warn { margin: 0 16px 10px; padding: 8px 12px; background: var(--surface-2); border-radius: var(--r-sm); font-size: 13px; }
 .task { display: flex; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--line); align-items: flex-start; }
-.task input[type=checkbox] {
+.task input[type=checkbox], .tick[type=checkbox] {
   -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin: 1px 0 0; padding: 0; flex: none;
   border: 1.5px solid var(--fg); border-radius: 7px; background: transparent;
 }
-.task input[type=checkbox]:checked { background: var(--fg); box-shadow: inset 0 0 0 3px var(--surface); }
+.task input[type=checkbox]:checked, .tick[type=checkbox]:checked { background: var(--fg); box-shadow: inset 0 0 0 3px var(--surface); }
 .task.done .txt { text-decoration: line-through; color: var(--muted); }
 .phase { margin: 28px 4px 6px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
 .notes { white-space: pre-wrap; font-size: 14px; }
@@ -259,11 +259,11 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .wk > summary { align-items: center; }
 .wk .wtitle { font-weight: 600; }
 .task .ref { margin-top: 4px; display: inline-block; }
-.task input[type=checkbox] {
+.task input[type=checkbox], .tick[type=checkbox] {
   -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin: 0; padding: 0; flex: none; cursor: pointer;
   border: 2px solid var(--muted); border-radius: 8px; background: transparent; transition: background .15s, border-color .15s;
 }
-.task input[type=checkbox]:checked {
+.task input[type=checkbox]:checked, .tick[type=checkbox]:checked {
   border-color: var(--c, var(--accent)); box-shadow: none;
   background: var(--c, var(--accent)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat;
 }
@@ -328,3 +328,32 @@ h1 { font-size: 34px; letter-spacing: -.025em; line-height: 1.15; margin: 10px 0
 .screen > p.m { margin: 0; }
 .wblk2 { padding: 5px 5px; border-radius: 8px; }
 .wk.now > summary .lbl { min-width: 0; }
+
+/* ---------- hold to start ---------- */
+.start small { display: block; margin-top: 2px; font-size: 16px; font-weight: 500; letter-spacing: 0; opacity: .8; }
+.hold { position: relative; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.hold::after {
+  content: ""; position: absolute; inset: -14px; border-radius: 50%; pointer-events: none; --turn: 0deg;
+  background: conic-gradient(var(--accent) var(--turn), transparent 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+.hold.holding::after { --turn: 360deg; transition: --turn 1.5s linear; }
+.start.hold:active { opacity: 1; }
+
+/* ---------- campus map ---------- */
+.cmap { position: relative; aspect-ratio: 360 / 260; margin: 10px 0 6px; border-radius: 18px; overflow: hidden; background: var(--surface-2); }
+.cmap svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.cmap .path path { fill: none; stroke: var(--muted); stroke-opacity: .28; stroke-width: 2; }
+.cmap .river path { fill: none; stroke: #3f8fd8; stroke-opacity: .45; stroke-width: 9; }
+.cmap .water path { fill: #3f8fd8; fill-opacity: .45; }
+.cmap .bld path { fill: var(--muted); fill-opacity: .4; }
+.cmap .bld path.on { fill: var(--accent); fill-opacity: 1; }
+.cmap .door circle { fill: var(--sheet); stroke: var(--accent); stroke-width: 2; }
+.cmap text { font-size: 10px; font-weight: 600; text-anchor: middle; fill: var(--fg); fill-opacity: .75; paint-order: stroke; stroke: var(--surface-2); stroke-width: 2.5px; pointer-events: none; }
+.cmap text.on { font-size: 14px; font-weight: 700; fill-opacity: 1; stroke-width: 4px; }
+.cmap .osm { position: absolute; right: 8px; bottom: 5px; font-size: 9px; color: var(--muted); pointer-events: none; }
+.maplink { display: flex; align-items: center; gap: 12px; padding: 10px 0; text-decoration: none; color: var(--accent); font-weight: 600; font-size: 15px; }
+.maplink strong { color: var(--fg); font-size: 17px; }
+.maplink .small { font-weight: 400; }
+[data-theme=light] .tick[type=checkbox]:checked, [data-theme=light] .task input[type=checkbox]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }

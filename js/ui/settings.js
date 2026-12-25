@@ -1,6 +1,6 @@
 import { getState, update, loadSeedCourses, getProfiles, changeProfiles, unlock, lockNow, SECTIONS } from '../app.js';
 import { exportBackup, importBackup, KEY } from '../lib/store.js';
-import { addSplit, renameSplit, moveSplit, deleteSplit } from '../lib/gym.js';
+import { addSplit, renameSplit, moveSplit, deleteSplit, setInRotation } from '../lib/gym.js';
 import { renameProfile, recolorProfile, switchProfile, deleteProfile, currentProfile, profileColor, hasPin, setProfilePin, PROFILE_COLORS } from '../lib/profiles.js';
 import { avatar, colorPicker, newProfileSheet, askPin, choosePin } from './profiles.js';
 import { isNative } from '../lib/native.js';
@@ -9,7 +9,7 @@ import { h, saveFile, pickFile, toast, openSheet } from './dom.js';
 
 const gymApply = fn => update(fn);
 const studyApply = fn => update(x => ({ ...x, study: fn(x.study) }));
-const GYM_WORDS = { splits: 'Split days', newSplit: 'New split day name', split: 'split day' };
+const GYM_WORDS = { splits: 'Split days', newSplit: 'New split day name', split: 'split day', rotation: true };
 const STUDY_WORDS = { splits: 'Subjects', newSplit: 'New subject name', split: 'subject' };
 
 export function render(root) {
@@ -73,8 +73,8 @@ export function render(root) {
       h('button.btn.primary.block', { onclick: doExport }, 'Save backup'),
       h('button.btn.block', { onclick: doImport }, 'Restore from backup…')),
 
-    on.gym || on.study ? h('h3', {}, 'Timer reminder') : null,
-    on.gym || on.study ? h('div.card', {}, h('p.small.muted', {}, isNative()
+    on.gym || on.study ? h('h3', {}, 'Timer') : null,
+    on.gym || on.study ? h('div.card', {}, h('p.small.muted', {}, 'Hold Start for 1.5 seconds to start one hour right away.'), h('p.small.muted', {}, isNative()
       ? 'When a session reaches its expected end, an alarm rings, also in silent mode. "More time" moves it and "Stop" cancels it.'
       : 'When you start a session the app makes a calendar event with an alarm at your expected end time. Tap "Add to Calendar" when iPhone asks.')) : null,
 
@@ -95,7 +95,9 @@ export function render(root) {
 // state that holds `splits`; `w` holds the words.
 export function splitsEditor(s, apply, w) {
   return h('div', {},
+    w.rotation ? h('p.small.muted', { style: { marginTop: 0 } }, 'Ticked days take turns, in this order. The next one is chosen when you start.') : null,
     s.splits.map((sp, i) => h('div.row', { style: { margin: '6px 0' } },
+      w.rotation ? h('input.tick', { type: 'checkbox', checked: !sp.off, 'aria-label': `${sp.name} in the rotation`, onchange: e => apply(x => setInRotation(x, sp.id, e.target.checked)) }) : null,
       h('input.grow', { value: sp.name, onchange: e => { const v = e.target.value.trim(); if (v) apply(x => renameSplit(x, sp.id, v)); } }),
       h('button.icon', { disabled: i === 0, onclick: () => apply(x => moveSplit(x, sp.id, -1)), 'aria-label': 'Move up' }, '↑'),
       h('button.icon', { disabled: i === s.splits.length - 1, onclick: () => apply(x => moveSplit(x, sp.id, 1)), 'aria-label': 'Move down' }, '↓'),
