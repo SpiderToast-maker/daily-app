@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { defaultState } from '../js/lib/store.js';
 import {
   startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats, rangeStats,
-  shortcutUrl, buildIcs, addSplit, renameSplit, moveSplit, deleteSplit, updateSession, deleteSession, addManualSession,
+  buildIcs, addSplit, renameSplit, moveSplit, deleteSplit, updateSession, deleteSession, addManualSession,
 } from '../js/lib/gym.js';
 
 const T0 = new Date('2026-12-06T17:00:00Z');
@@ -45,10 +45,6 @@ test('extending while overdue counts from now and bumps seq', () => {
 test('starting while a session is active throws', () => {
   const s = startSession(defaultState(), 's1', 60, T0);
   assert.throws(() => startSession(s, 's2', 60, T0));
-});
-
-test('shortcutUrl', () => {
-  assert.equal(shortcutUrl(60), 'shortcuts://run-shortcut?name=Gym%20Timer&input=text&text=60');
 });
 
 test('buildIcs has alarm, title, sequence and CRLF lines', () => {

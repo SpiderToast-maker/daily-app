@@ -22,7 +22,7 @@ export function defaultState() {
     // Study tracker: same shape as the gym part (splits = subjects), so the gym logic works on it.
     study: { splits: [], sessions: [], activeSession: null },
     settings: {
-      reminderMethod: 'calendar', shortcutReady: false, shortcutName: 'Gym Timer', lastBackupAt: null,
+      lastBackupAt: null,
       sections: { gym: true, study: true, schedule: true, learn: true },
     },
   };

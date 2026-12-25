@@ -3,8 +3,9 @@
 import { getState, update } from '../app.js';
 import {
   startSession, extendSession, stopSession, elapsedMs, isOverdue, sessionsByDay, monthStats, rangeStats,
-  shortcutUrl, buildIcs, localDayKey, updateSession, deleteSession, addManualSession, addSplit, weekBlocks,
+  buildIcs, localDayKey, updateSession, deleteSession, addManualSession, addSplit, weekBlocks,
 } from '../lib/gym.js';
+import { isNative } from '../lib/native.js';
 import { h, openSheet, toast, fmtTime, fmtDuration, fmtClock, fmtDay, toLocalInput, fromLocalInput } from './dom.js';
 import { splitsEditor } from './settings.js';
 
@@ -44,17 +45,13 @@ export function makeTracker(cfg) {
   }
 
   // ---------- reminder ----------
+  // In the iOS app the notification follows the session by itself (see syncNative in app.js).
   function armReminder(active) {
-    const st = getState().settings;
-    const minutes = Math.max(1, Math.round((+new Date(active.expectedEnd) - Date.now()) / 60e3));
-    if (st.reminderMethod === 'shortcut' && st.shortcutReady) {
-      location.href = shortcutUrl(minutes, st.shortcutName || 'Gym Timer');
-    } else {
-      const url = URL.createObjectURL(new Blob([buildIcs(active, new Date(), T.ics)], { type: 'text/calendar' }));
-      window.open(url, '_blank');
-      setTimeout(() => URL.revokeObjectURL(url), 60e3);
-      toast(`Tap "Add" so your phone reminds you at ${fmtTime(active.expectedEnd)}`, 4000);
-    }
+    if (isNative()) return;
+    const url = URL.createObjectURL(new Blob([buildIcs(active, new Date(), T.ics)], { type: 'text/calendar' }));
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60e3);
+    toast(`Tap "Add" so your phone reminds you at ${fmtTime(active.expectedEnd)}`, 4000);
   }
 
   // ---------- start: only ask how long ----------
@@ -98,7 +95,7 @@ export function makeTracker(cfg) {
       h('button.start.stop', { onclick: () => showStop() }, 'Stop'),
       h('div.row', {},
         h('button.btn.pill', { onclick: () => showExtend() }, 'More time'),
-        h('button.btn.pill', { onclick: () => armReminder(slice().activeSession) }, 'Reminder again')));
+        isNative() ? null : h('button.btn.pill', { onclick: () => armReminder(slice().activeSession) }, 'Reminder again')));
     paint();
     ticker = setInterval(paint, 1000);
   }

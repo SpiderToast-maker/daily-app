@@ -1,0 +1,4 @@
+version: 1
+# Never change the bundle ID: iOS would treat it as a new app with empty data.
+bundleID: com.dailyapp.daily
+iconPath: icon.png

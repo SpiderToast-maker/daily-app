@@ -1,4 +1,5 @@
 // Tiny DOM helpers shared by all screens.
+import { isNative, saveFileNative } from '../lib/native.js';
 
 // h('button.primary', { onclick }, 'Start') → element. Children may be strings, nodes, arrays, null.
 export function h(tag, props = {}, ...children) {
@@ -63,6 +64,7 @@ export const fromLocalInput = s => new Date(s).toISOString();
 // Save a text file: share sheet on iPhone when available, else a download link.
 // Returns false when the user cancelled the share sheet.
 export async function saveFile(name, text, type) {
+  if (isNative()) return saveFileNative(name, text);
   const file = new File([text], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }

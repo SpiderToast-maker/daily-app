@@ -66,9 +66,6 @@ export function rangeStats(sessions, year, month, months = 1) {
 
 export const monthStats = (sessions, year, month) => rangeStats(sessions, year, month, 1);
 
-export const shortcutUrl = (minutes, name = 'Gym Timer') =>
-  `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=text&text=${encodeURIComponent(minutes)}`;
-
 const icsDate = d => {
   const x = new Date(d);
   return `${x.getUTCFullYear()}${pad(x.getUTCMonth() + 1)}${pad(x.getUTCDate())}T${pad(x.getUTCHours())}${pad(x.getUTCMinutes())}${pad(x.getUTCSeconds())}Z`;

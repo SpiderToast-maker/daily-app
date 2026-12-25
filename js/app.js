@@ -1,7 +1,8 @@
 // App entry: holds the current profile's state, saves it, renders the current tab.
 import { loadState, saveState } from './lib/store.js';
 import { loadProfiles, saveProfiles, currentProfile } from './lib/profiles.js';
-import { h } from './ui/dom.js';
+import { isNative, remindersFor, syncReminders } from './lib/native.js';
+import { h, toast } from './ui/dom.js';
 import * as gym from './ui/gym.js';
 import * as study from './ui/study.js';
 import * as schedule from './ui/schedule.js';
@@ -21,9 +22,18 @@ const tabKey = () => `daily.tab.${profiles.current}`;
 export const getState = () => state;
 export const getProfiles = () => profiles;
 
+// iOS app only: keep the waiting notifications equal to the running sessions of all profiles.
+async function syncNative() {
+  if (!isNative()) return;
+  const states = profiles.list.map(p => ({ key: p.key, name: p.name, state: p.key === key ? state : loadState(localStorage, p.key) }));
+  const list = remindersFor(states);
+  if (!(await syncReminders(list)) && list.length) toast('Notifications are off: allow them in iPhone Settings → Daily', 5000);
+}
+
 export function update(fn, { render: rerender = true } = {}) {
   state = fn(state);
   saveState(state, localStorage, key);
+  syncNative();
   if (rerender) render();
 }
 
@@ -47,6 +57,7 @@ export async function changeProfiles(next, { sections, drop } = {}) {
   if (drop) localStorage.removeItem(drop);
   await openProfile();
   if (sections) update(x => ({ ...x, settings: { ...x.settings, sections: { ...x.settings.sections, ...sections } } }), { render: false });
+  syncNative();
   render();
   window.scrollTo(0, 0);
 }
@@ -88,9 +99,10 @@ async function start() {
   // Re-render when the app comes back to the foreground (overdue check, current week, today).
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    state = loadState(localStorage, key); render();
+    state = loadState(localStorage, key); syncNative(); render();
     navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {}); // pick up a new version on resume
   });
+  syncNative();
   render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // Old versions served from cache: when a new worker takes over, reload once to show the new version.

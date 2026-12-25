@@ -2,6 +2,7 @@ import { getState, update, loadSeedCourses, getProfiles, changeProfiles, SECTION
 import { exportBackup, importBackup } from '../lib/store.js';
 import { addSplit, renameSplit, moveSplit, deleteSplit } from '../lib/gym.js';
 import { addProfile, renameProfile, switchProfile, deleteProfile, currentProfile } from '../lib/profiles.js';
+import { isNative } from '../lib/native.js';
 import { h, saveFile, pickFile, toast, openSheet } from './dom.js';
 
 const gymApply = fn => update(fn);
@@ -49,14 +50,9 @@ export function render(root) {
       h('button.btn.block', { onclick: doImport }, 'Restore from backup…')),
 
     on.gym || on.study ? h('h3', {}, 'Timer reminder') : null,
-    on.gym || on.study ? h('div.card', {},
-      h('div.seg', {},
-        ['shortcut', 'calendar'].map(m => h('button', {
-          className: st.reminderMethod === m ? 'on' : '',
-          onclick: () => update(x => ({ ...x, settings: { ...x.settings, reminderMethod: m } })),
-        }, m === 'shortcut' ? 'Shortcut timer' : 'Calendar alarm'))),
-      st.reminderMethod === 'shortcut' ? shortcutHelp(st) : h('p.small.muted', {},
-        'When you start a session the app makes a calendar event with an alarm at your expected end time. Tap "Add to Calendar" when iPhone asks.')) : null,
+    on.gym || on.study ? h('div.card', {}, h('p.small.muted', {}, isNative()
+      ? 'When a session reaches its expected end, Daily sends a notification with sound. "More time" moves it and "Stop" cancels it.'
+      : 'When you start a session the app makes a calendar event with an alarm at your expected end time. Tap "Add to Calendar" when iPhone asks.')) : null,
 
     on.gym ? [h('h3', {}, 'Split days'), h('div.card', {}, splitsEditor(s, gymApply, GYM_WORDS))] : null,
     on.study ? [h('h3', {}, 'Subjects'), h('div.card', {},
@@ -69,29 +65,6 @@ export function render(root) {
 
     h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Daily · v2'),
   ));
-}
-
-function shortcutHelp(st) {
-  const name = st.shortcutName || 'Gym Timer';
-  return h('div', {},
-    h('ol.small', {},
-      h('li', {}, 'Open the Shortcuts app → + (new shortcut).'),
-      h('li', {}, 'Add the action "Start Timer".'),
-      h('li', {}, 'Tap its duration, choose "Shortcut Input", and set the unit to minutes.'),
-      h('li', {}, `Name the shortcut exactly: ${name} (or type its name below)`)),
-    h('input', {
-      value: name, placeholder: 'Shortcut name',
-      onchange: e => { const v = e.target.value.trim(); if (v) update(x => ({ ...x, settings: { ...x.settings, shortcutName: v } })); },
-    }),
-    h('ol.small', { start: 5 },
-      h('li', {}, 'Come back here and switch on the toggle below.')),
-    h('label.row', {},
-      h('input', {
-        type: 'checkbox', checked: st.shortcutReady, style: { width: 'auto' },
-        onchange: e => update(x => ({ ...x, settings: { ...x.settings, shortcutReady: e.target.checked } })),
-      }),
-      h('span', {}, `I've set up "${name}"`)),
-    h('button.btn.block', { onclick: () => { location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=text&text=1`; } }, 'Test it (1 minute timer)'));
 }
 
 // Edits a list of splits (gym split days or study subjects). `apply(fn)` runs fn on the part of the
