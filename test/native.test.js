@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { remindersFor, syncReminders, isNative } from '../js/lib/native.js';
+import { remindersFor, syncReminders, isNative, expiryLine } from '../js/lib/native.js';
 import { defaultState } from '../js/lib/store.js';
 import { startSession, extendSession, stopSession } from '../js/lib/gym.js';
 
@@ -49,4 +49,11 @@ test('one timer for several people rings once', () => {
   assert.match(r[0].body, /^Ann, Bob: /);
   states[1].state = extendSession(b, 30, T0);
   assert.equal(remindersFor(states, T0).length, 2, 'one of them stays longer');
+});
+
+test('expiryLine says when the app stops and whether the warnings are set', () => {
+  const end = +new Date(2027, 0, 1, 22, 14);
+  assert.match(expiryLine({ end, allowed: true, waiting: 4 }), /^Works until .*22:14.*4 warnings set/);
+  assert.match(expiryLine({ end, allowed: false, waiting: 0 }), /OFF/);
+  assert.match(expiryLine({ end: 0, allowed: true, waiting: 0 }), /Could not read/);
 });

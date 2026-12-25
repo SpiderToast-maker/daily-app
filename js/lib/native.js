@@ -1,5 +1,5 @@
 // Bridge to the iOS app (ios/). In a normal browser every function here does nothing.
-// The app answers with a promise: { action: 'reminders' | 'saveFile' | 'sha256' | 'theme', ... }.
+// The app answers with a promise: { action: 'reminders' | 'saveFile' | 'sha256' | 'theme' | 'expiry' | 'testNotification', ... }.
 const port = () => globalThis.webkit?.messageHandlers?.daily;
 export const isNative = () => !!port();
 
@@ -35,6 +35,17 @@ export async function syncReminders(list) {
 
 // SHA-256 as hex. The app's daily:// address may not count as secure, and then crypto.subtle is missing.
 export const sha256Native = text => port().postMessage({ action: 'sha256', text });
+
+// When the app's 7 day signature ends: { end (ms, 0 = unknown), allowed, waiting (warnings set) }.
+export const expiryNative = () => port().postMessage({ action: 'expiry' });
+export const testNotificationNative = () => port().postMessage({ action: 'testNotification' });
+
+export function expiryLine({ end, allowed, waiting }) {
+  if (!end) return 'Could not read when the app stops working.';
+  const until = `Works until ${new Date(end).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`;
+  if (!allowed) return `${until} Notifications are OFF: allow them in iPhone Settings → Notifications → Ripple.`;
+  return `${until} ${waiting} warning${waiting === 1 ? '' : 's'} set before that.`;
+}
 
 // Status bar text and the colour behind the page follow the theme.
 let shown = null;

@@ -113,6 +113,10 @@ struct WebView: UIViewRepresentable {
             case "reminders":
                 let list = (body["list"] as? [[String: Any]] ?? []).compactMap(Reminder.init)
                 Task { @MainActor in replyHandler(await Reminders.replaceAll(with: list), nil) }
+            case "expiry":
+                Task { @MainActor in replyHandler(await Expiry.status(), nil) }
+            case "testNotification":
+                Task { @MainActor in replyHandler(await Expiry.test(), nil) }
             case "theme": // read by DailyApp
                 UserDefaults.standard.set(body["light"] as? Bool ?? false, forKey: "themeLight")
                 UserDefaults.standard.set(body["bg"] as? String ?? "#000000", forKey: "themeBg")

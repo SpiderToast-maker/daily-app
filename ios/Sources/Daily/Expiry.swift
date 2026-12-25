@@ -18,6 +18,27 @@ enum Expiry {
         return plist["ExpirationDate"] as? Date
     }
 
+    // For Settings in the page: when the app stops, whether notifications are allowed, how many warnings wait.
+    static func status() async -> [String: Any] {
+        await schedule()
+        let center = UNUserNotificationCenter.current()
+        let allowed = await center.notificationSettings().authorizationStatus == .authorized
+        let waiting = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(prefix) }.count
+        return ["end": (date?.timeIntervalSince1970 ?? 0) * 1000, "allowed": allowed, "waiting": waiting]
+    }
+
+    // A real notification 5 seconds from now, to see and hear that they work.
+    static func test() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
+        let content = UNMutableNotificationContent()
+        content.title = "Ripple notifications work"
+        content.body = "You will get one like this before the app stops working."
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
+        return (try? await center.add(UNNotificationRequest(identifier: "test", content: content, trigger: trigger))) != nil
+    }
+
     static func schedule() async {
         let center = UNUserNotificationCenter.current()
         guard let end = date, (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }

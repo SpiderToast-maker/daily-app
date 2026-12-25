@@ -3,7 +3,7 @@ import { exportBackup, importBackup, KEY } from '../lib/store.js';
 import { addSplit, renameSplit, moveSplit, deleteSplit, setInRotation } from '../lib/gym.js';
 import { renameProfile, recolorProfile, switchProfile, deleteProfile, currentProfile, profileColor, hasPin, setProfilePin, PROFILE_COLORS } from '../lib/profiles.js';
 import { avatar, colorPicker, newProfileSheet, askPin, choosePin } from './profiles.js';
-import { isNative } from '../lib/native.js';
+import { isNative, expiryNative, expiryLine, testNotificationNative } from '../lib/native.js';
 import { THEMES, themeOf } from '../lib/themes.js';
 import { h, saveFile, pickFile, toast, openSheet } from './dom.js';
 
@@ -27,6 +27,8 @@ export function render(root) {
       className: themeOf(s) === t ? 'on' : '', role: 'radio', 'aria-checked': String(themeOf(s) === t),
       onclick: () => update(x => ({ ...x, settings: { ...x.settings, theme: t.id } })),
     }, h('span.tprev', { 'data-theme': t.id }, h('b'), h('i', { style: { '--c': '#f5a94b' } }), h('i', { style: { '--c': '#5fd08a' } })), t.name))),
+
+    isNative() ? [h('h3', {}, 'Reinstall'), reinstallCard()] : null,
 
     h('h3', {}, 'People on this phone'),
     h('div.card', {},
@@ -87,8 +89,21 @@ export function render(root) {
       h('p.small.muted', {}, 'Reload the CS231n and Communication Interfaces plans. Your own courses stay; the two plans lose their checkmarks.'),
       h('button.btn.block.danger', { onclick: resetCourses }, 'Reset course plans'))] : null,
 
-    h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Ripple · v5'),
+    h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Ripple · v6'),
   ));
+}
+
+// iOS app only: when it has to be installed again, and a way to see that notifications work.
+function reinstallCard() {
+  const line = h('p.small', { style: { marginTop: 0 } }, 'Checking…');
+  expiryNative().then(x => { line.textContent = expiryLine(x); }, () => { line.textContent = 'Could not check.'; });
+  return h('div.card', {}, line,
+    h('button.btn.block', {
+      onclick: async () => {
+        const ok = await testNotificationNative().catch(() => false);
+        toast(ok ? 'Coming in 5 seconds' : 'Notifications are off: iPhone Settings → Notifications → Ripple', 4500);
+      },
+    }, 'Send a test notification'));
 }
 
 // Edits a list of splits (gym split days or study subjects). `apply(fn)` runs fn on the part of the
