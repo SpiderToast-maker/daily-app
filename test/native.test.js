@@ -38,3 +38,15 @@ test('syncReminders sends to the app only when the list changed', async () => {
     assert.equal(sent.length, 2);
   } finally { delete globalThis.webkit; }
 });
+
+test('one timer for several people rings once', () => {
+  const g = { groupId: 'g1' };
+  const a = startSession(defaultState(), null, 60, T0, { ...g, with: ['Bob'] });
+  const b = startSession(defaultState(), null, 60, T0, { ...g, with: ['Ann'] });
+  const states = [{ key: 'k1', name: 'Ann', state: a }, { key: 'k2', name: 'Bob', state: b }];
+  const r = remindersFor(states, T0);
+  assert.equal(r.length, 1);
+  assert.match(r[0].body, /^Ann, Bob: /);
+  states[1].state = extendSession(b, 30, T0);
+  assert.equal(remindersFor(states, T0).length, 2, 'one of them stays longer');
+});

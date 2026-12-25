@@ -82,3 +82,40 @@ test('nextWeekId finds the first week that starts after today (gaps and before s
   assert.equal(nextWeekId(c, '2026-12-20'), 'b');
   assert.equal(nextWeekId(c, '2027-01-20'), null);
 });
+
+import { weekStatus, tasksBehind, nextTask, weekIndex } from '../js/lib/courses.js';
+
+const plan = () => ({
+  id: 'c', name: 'C', startDate: '2026-11-30', weeks: [
+    { id: 'a', label: 'W1', offsetWeeks: 0, title: 'A', tasks: [{ id: 'a1', text: 'a1', done: true }, { id: 'a2', text: 'a2', done: false }] },
+    { id: 'b', label: 'W2', offsetWeeks: 1, title: 'B', tasks: [{ id: 'b1', text: 'b1', done: true }] },
+    { id: 'c', label: 'W3', offsetWeeks: 2, title: 'C', tasks: [{ id: 'c1', text: 'c1', done: false }] },
+    { id: 'd', label: 'W4', offsetWeeks: 3, title: 'D', tasks: [{ id: 'd1', text: 'd1', done: false }] },
+  ],
+});
+
+test('weekStatus: behind, done, now, future', () => {
+  const c = plan(), today = '2026-12-16'; // in W3
+  assert.deepEqual(c.weeks.map(w => weekStatus(c, w, today)), ['behind', 'done', 'now', 'future']);
+});
+
+test('tasksBehind counts open tasks of ended weeks only', () => {
+  assert.equal(tasksBehind(plan(), '2026-12-16'), 1);
+  assert.equal(tasksBehind(plan(), '2026-11-30'), 0);
+});
+
+test('nextTask: this week first, then what is behind, then later', () => {
+  const c = plan();
+  assert.equal(nextTask(c, '2026-12-16').task.id, 'c1');
+  c.weeks[2].tasks[0].done = true;
+  assert.equal(nextTask(c, '2026-12-16').task.id, 'a2');
+  c.weeks[0].tasks[1].done = true;
+  assert.equal(nextTask(c, '2026-12-16').task.id, 'd1');
+  c.weeks[3].tasks[0].done = true;
+  assert.equal(nextTask(c, '2026-12-16'), null);
+});
+
+test('weekIndex follows the plan order', () => {
+  assert.equal(weekIndex(plan(), 'c'), 3);
+  assert.equal(weekIndex(plan(), 'zz'), 0);
+});

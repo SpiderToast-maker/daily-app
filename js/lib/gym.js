@@ -12,13 +12,29 @@ export function localDayKey(d) {
 
 const splitName = (state, id) => state.splits.find(s => s.id === id)?.name ?? '';
 
-export function startSession(state, splitId, minutes, now = new Date()) {
+// A session can be several split days at once (e.g. Push + Legs): ids in `splitIds`, names joined in
+// `splitName`. Older sessions only have `splitId`.
+export const sessionSplitIds = s => (Array.isArray(s.splitIds) ? s.splitIds : s.splitId ? [s.splitId] : []);
+const joinNames = (state, ids) => ids.map(id => splitName(state, id)).filter(Boolean).join(' + ');
+
+// The fields for a session made of `ids`. A split day deleted since keeps its old name when the
+// choice did not change.
+function splitFields(state, ids, old = null) {
+  const uniq = [...new Set(ids.filter(Boolean))];
+  const unchanged = old && JSON.stringify(uniq) === JSON.stringify(sessionSplitIds(old));
+  const known = uniq.every(id => state.splits.some(s => s.id === id));
+  return { splitIds: uniq, splitId: uniq[0] ?? null, splitName: unchanged && !known ? old.splitName : joinNames(state, uniq) || (unchanged ? old.splitName : '') };
+}
+
+// `group` joins sessions started together for several people: { groupId, with: [other people's names] }.
+export function startSession(state, splitId, minutes, now = new Date(), group = null) {
   if (state.activeSession) throw new Error('A session is already running');
   return {
     ...state,
     activeSession: {
       id: uid(), splitId, splitName: splitName(state, splitId),
       startedAt: iso(now), expectedEnd: iso(+now + minutes * MIN), note: '', seq: 0,
+      ...(group?.groupId ? { groupId: group.groupId, with: [...(group.with || [])] } : {}),
     },
   };
 }
@@ -38,7 +54,10 @@ export function stopSession(state, mode, now = new Date()) {
   const a = state.activeSession;
   if (!a) return state;
   const end = mode === 'now' ? now : mode === 'expected' ? new Date(Math.min(+new Date(a.expectedEnd), +now)) : new Date(mode);
-  const session = { id: a.id, splitId: a.splitId, splitName: a.splitName, start: a.startedAt, end: iso(end), note: a.note };
+  const session = {
+    id: a.id, splitId: a.splitId, splitName: a.splitName, start: a.startedAt, end: iso(end), note: a.note,
+    ...(a.groupId ? { groupId: a.groupId, with: a.with || [] } : {}),
+  };
   return { ...state, activeSession: null, sessions: [...state.sessions, session] };
 }
 
@@ -116,12 +135,13 @@ export const updateSession = (state, id, patch) => ({
   sessions: state.sessions.map(s => {
     if (s.id !== id) return s;
     const next = { ...s, ...patch };
-    if (patch.splitId) next.splitName = splitName(state, patch.splitId) || s.splitName;
+    if (patch.splitIds) Object.assign(next, splitFields(state, patch.splitIds, s));
+    else if (patch.splitId) Object.assign(next, splitFields(state, [patch.splitId], s));
     return next;
   }),
 });
 export const deleteSession = (state, id) => ({ ...state, sessions: state.sessions.filter(s => s.id !== id) });
-export const addManualSession = (state, { splitId, start, end, note = '' }) => ({
+export const addManualSession = (state, { splitId, splitIds, start, end, note = '' }) => ({
   ...state,
-  sessions: [...state.sessions, { id: uid(), splitId, splitName: splitName(state, splitId), start: iso(start), end: iso(end), note }],
+  sessions: [...state.sessions, { id: uid(), ...splitFields(state, splitIds || (splitId ? [splitId] : [])), start: iso(start), end: iso(end), note }],
 });

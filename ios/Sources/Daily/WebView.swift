@@ -1,3 +1,4 @@
+import CryptoKit
 import SwiftUI
 import UniformTypeIdentifiers
 import UserNotifications
@@ -112,6 +113,9 @@ struct WebView: UIViewRepresentable {
             case "reminders":
                 let list = (body["list"] as? [[String: Any]] ?? []).compactMap(Reminder.init)
                 Task { @MainActor in replyHandler(await Reminders.replaceAll(with: list), nil) }
+            case "sha256":
+                guard let text = body["text"] as? String else { return replyHandler(nil, "bad message") }
+                replyHandler(SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined(), nil)
             default:
                 replyHandler(nil, "unknown action")
             }

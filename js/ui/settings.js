@@ -1,7 +1,8 @@
-import { getState, update, loadSeedCourses, getProfiles, changeProfiles, SECTIONS } from '../app.js';
-import { exportBackup, importBackup } from '../lib/store.js';
+import { getState, update, loadSeedCourses, getProfiles, changeProfiles, unlock, lockNow, SECTIONS } from '../app.js';
+import { exportBackup, importBackup, KEY } from '../lib/store.js';
 import { addSplit, renameSplit, moveSplit, deleteSplit } from '../lib/gym.js';
-import { addProfile, renameProfile, switchProfile, deleteProfile, currentProfile } from '../lib/profiles.js';
+import { renameProfile, recolorProfile, switchProfile, deleteProfile, currentProfile, profileColor, hasPin, setProfilePin, PROFILE_COLORS } from '../lib/profiles.js';
+import { avatar, colorPicker, newProfileSheet, askPin, choosePin } from './profiles.js';
 import { isNative } from '../lib/native.js';
 import { h, saveFile, pickFile, toast, openSheet } from './dom.js';
 
@@ -20,17 +21,32 @@ export function render(root) {
   root.append(h('div', {},
     h('h1', {}, 'Settings'),
 
-    h('h3', {}, 'Profile'),
+    h('h3', {}, 'People on this phone'),
     h('div.card', {},
-      h('div.seg', {}, reg.list.map(p => h('button', {
-        className: p.id === reg.current ? 'on' : '',
-        onclick: () => { if (p.id !== reg.current) { changeProfiles(switchProfile(reg, p.id)); toast(`Profile: ${p.name}`); } },
-      }, p.name))),
-      h('div.row', {},
-        h('button.link', { onclick: newProfile }, '+ New profile'),
-        h('span.grow'),
-        h('button.link', { onclick: () => { const n = prompt('Profile name', currentProfile(reg).name)?.trim(); if (n) changeProfiles(renameProfile(reg, reg.current, n)); } }, 'Rename'),
-        reg.list.length > 1 ? h('button.link', { style: { marginLeft: '14px' }, onclick: removeProfile }, 'Delete') : null)),
+      reg.list.map(p => h('button', {
+        className: `prow${p.id === reg.current ? ' me' : ''}`,
+        onclick: () => { if (p.id !== reg.current) { changeProfiles(switchProfile(reg, p.id)); toast(`Hi, ${p.name}`); } },
+      }, avatar(p, '', reg), h('span.grow', {}, p.name),
+        h('span.small.muted', {}, p.id === reg.current ? 'using now' : hasPin(reg, p.id) ? 'PIN · switch' : 'switch'))),
+      h('button.link', { onclick: newProfileSheet }, '+ Add a person')),
+
+    h('h3', {}, `${currentProfile(reg).name}'s profile`),
+    h('div.card', {},
+      h('label', { style: { marginTop: '2px' } }, 'Name'),
+      h('input', {
+        value: currentProfile(reg).name, maxLength: 30,
+        onchange: e => { const n = e.target.value.trim(); if (n && n !== currentProfile(getProfiles()).name) changeProfiles(renameProfile(getProfiles(), reg.current, n)); },
+      }),
+      h('label', {}, 'Colour'),
+      colorPicker(PROFILE_COLORS.indexOf(profileColor(reg, reg.current)), i => changeProfiles(recolorProfile(getProfiles(), reg.current, i))),
+      h('label', {}, 'PIN'),
+      hasPin(reg, reg.current)
+        ? [h('p.small.muted', { style: { margin: '0 0 8px' } }, 'On. Asked when the app opens, after 5 minutes away, or after Lock now.'),
+          h('button.btn.primary.block', { onclick: lockNow }, 'Lock now'),
+          h('div.row', {}, h('button.btn.grow', { onclick: changePin }, 'Change PIN'), h('button.btn.grow', { onclick: removePin }, 'Remove PIN'))]
+        : [h('p.small.muted', { style: { margin: '0 0 8px' } }, 'Off. Anyone with this phone can open this profile.'),
+          h('button.btn.block', { onclick: setPin }, 'Set PIN')],
+      reg.list.length > 1 ? h('button.btn.block.danger', { style: { marginTop: '14px' }, onclick: removeProfile }, `Delete ${currentProfile(reg).name} and all their data`) : null),
 
     h('h3', {}, 'Sections'),
     h('div.card', {},
@@ -41,11 +57,12 @@ export function render(root) {
           onchange: e => update(x => ({ ...x, settings: { ...x.settings, sections: { ...x.settings.sections, [id]: e.target.checked } } })),
         })))),
 
-    h('h3', {}, 'Backup'),
+    h('h3', {}, `Backup (${currentProfile(reg).name})`),
     h('div.card', {},
       h('p.small.muted', {}, st.lastBackupAt
         ? `Last backup: ${new Date(st.lastBackupAt).toLocaleString()}`
         : 'No backup yet. iPhone can clear web app data, so save one to Files now and then.'),
+      reg.list.length > 1 ? h('p.small.muted', {}, 'A backup holds only this person\'s data. Switch person to back up theirs.') : null,
       h('button.btn.primary.block', { onclick: doExport }, 'Save backup'),
       h('button.btn.block', { onclick: doImport }, 'Restore from backup…')),
 
@@ -59,11 +76,11 @@ export function render(root) {
       s.study.splits.length ? null : h('p.small.muted', {}, 'Add the subjects you study. You pick one when you stop a session.'),
       splitsEditor(s.study, studyApply, STUDY_WORDS))] : null,
 
-    on.learn ? [h('h3', {}, 'Courses'), h('div.card', {},
+    on.learn && currentProfile(reg).key === KEY ? [h('h3', {}, 'Courses'), h('div.card', {},
       h('p.small.muted', {}, 'Reload the CS231n and Communication Interfaces plans. Your own courses stay; the two plans lose their checkmarks.'),
       h('button.btn.block.danger', { onclick: resetCourses }, 'Reset course plans'))] : null,
 
-    h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Daily · v2'),
+    h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Daily · v3'),
   ));
 }
 
@@ -79,29 +96,31 @@ export function splitsEditor(s, apply, w) {
     h('button.link', { onclick: () => { const n = prompt(w.newSplit); if (n?.trim()) apply(x => addSplit(x, n.trim())); } }, `+ Add ${w.split}`));
 }
 
-function newProfile() {
-  const name = h('input', { placeholder: 'Name', maxLength: 30 });
-  const picks = Object.fromEntries(SECTIONS.map(([id]) => [id, h('input', { type: 'checkbox', checked: true, style: { width: 'auto' } })]));
-  openSheet('New profile', close => h('div', {},
-    h('p.small.muted', {}, 'A profile has its own sessions, subjects, schedule and settings. Switch between profiles here in Settings.'),
-    h('label', {}, 'Name'), name,
-    h('label', {}, 'Sections'),
-    SECTIONS.map(([id, label]) => h('label.row.toggle', {}, h('span.grow', {}, label), picks[id])),
-    h('button.btn.primary.block', {
-      style: { marginTop: '16px' },
-      onclick: () => {
-        const n = name.value.trim();
-        if (!n) { toast('Give the profile a name'); return; }
-        close();
-        const sections = Object.fromEntries(SECTIONS.map(([id]) => [id, picks[id].checked]));
-        changeProfiles(addProfile(getProfiles(), n), { sections });
-        toast(`Profile: ${n}`);
-      },
-    }, 'Create')));
-  setTimeout(() => name.focus(), 50);
+function setPin() {
+  choosePin(rec => {
+    const reg = getProfiles();
+    unlock(reg.current);
+    changeProfiles(setProfilePin(reg, reg.current, rec));
+    toast('PIN set');
+  });
+}
+
+function changePin() {
+  const p = currentProfile(getProfiles());
+  askPin(p, 'Current PIN', () => setPin());
+}
+
+function removePin() {
+  const p = currentProfile(getProfiles());
+  askPin(p, 'Current PIN', () => { changeProfiles(setProfilePin(getProfiles(), p.id, null)); toast('PIN removed'); });
 }
 
 function removeProfile() {
+  const p = currentProfile(getProfiles());
+  if (p.pin) askPin(p, `PIN to delete ${p.name}`, reallyRemove); else reallyRemove();
+}
+
+function reallyRemove() {
   const reg = getProfiles();
   const p = currentProfile(reg);
   if (!confirm(`Delete the profile "${p.name}" and ALL its data? Save a backup first if you may want it back.`)) return;
@@ -111,7 +130,8 @@ function removeProfile() {
 
 async function doExport() {
   const now = new Date();
-  const name = `daily-backup-${now.toISOString().slice(0, 10)}.json`;
+  const who = currentProfile(getProfiles()).name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'profile';
+  const name = `daily-backup-${who}-${now.toISOString().slice(0, 10)}.json`;
   const snapshot = { ...getState(), settings: { ...getState().settings, lastBackupAt: now.toISOString() } };
   if (!(await saveFile(name, exportBackup(snapshot), 'application/json'))) return;
   update(x => ({ ...x, settings: { ...x.settings, lastBackupAt: now.toISOString() } }));
@@ -123,7 +143,7 @@ async function doImport() {
   if (!text) return;
   let next;
   try { next = importBackup(text); } catch (e) { toast(e.message); return; }
-  if (!confirm('Replace ALL data in the app with this backup?')) return;
+  if (!confirm(`Replace ALL of ${currentProfile(getProfiles()).name}'s data with this backup? Other people are not changed.`)) return;
   update(() => next);
   toast('Backup restored');
 }
