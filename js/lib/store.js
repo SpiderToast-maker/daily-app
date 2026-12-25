@@ -72,8 +72,8 @@ export function exportBackup(state) {
 
 export function importBackup(text) {
   let o;
-  try { o = JSON.parse(text); } catch { throw new Error('Not a Daily backup'); }
-  if (!isState(o)) throw new Error('Not a Daily backup');
+  try { o = JSON.parse(text); } catch { throw new Error('Not a Ripple backup'); }
+  if (!isState(o)) throw new Error('Not a Ripple backup');
   return normalize(o);
 }
 

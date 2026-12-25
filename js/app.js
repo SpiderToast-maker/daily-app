@@ -55,7 +55,7 @@ export function updateProfile(pid, fn, { render: rerender = true } = {}) {
 async function syncNative() {
   if (!isNative()) return;
   const list = remindersFor(profiles.list.map(p => ({ key: p.key, name: p.name, state: profileState(p.id) })));
-  if (!(await syncReminders(list)) && list.length) toast('Alarms are off: allow them in iPhone Settings → Daily', 5000);
+  if (!(await syncReminders(list)) && list.length) toast('Alarms are off: allow them in iPhone Settings → Ripple', 5000);
 }
 
 export function update(fn, { render: rerender = true } = {}) {

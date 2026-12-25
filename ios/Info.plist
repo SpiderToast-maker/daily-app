@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDisplayName</key>
+	<string>Ripple</string>
 	<key>NSAlarmKitUsageDescription</key>
-	<string>Daily rings an alarm when your gym or study session reaches its expected end.</string>
+	<string>Ripple rings an alarm when your gym or study session reaches its expected end.</string>
 </dict>
 </plist>

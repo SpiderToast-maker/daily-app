@@ -87,7 +87,7 @@ export function render(root) {
       h('p.small.muted', {}, 'Reload the CS231n and Communication Interfaces plans. Your own courses stay; the two plans lose their checkmarks.'),
       h('button.btn.block.danger', { onclick: resetCourses }, 'Reset course plans'))] : null,
 
-    h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Daily · v4'),
+    h('p.small.muted', { style: { textAlign: 'center', marginTop: '24px' } }, 'Ripple · v5'),
   ));
 }
 
@@ -140,7 +140,7 @@ function reallyRemove() {
 async function doExport() {
   const now = new Date();
   const who = currentProfile(getProfiles()).name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'profile';
-  const name = `daily-backup-${who}-${now.toISOString().slice(0, 10)}.json`;
+  const name = `ripple-backup-${who}-${now.toISOString().slice(0, 10)}.json`;
   const snapshot = { ...getState(), settings: { ...getState().settings, lastBackupAt: now.toISOString() } };
   if (!(await saveFile(name, exportBackup(snapshot), 'application/json'))) return;
   update(x => ({ ...x, settings: { ...x.settings, lastBackupAt: now.toISOString() } }));

@@ -1,6 +1,6 @@
 {
-  "name": "Daily",
-  "short_name": "Daily",
+  "name": "Ripple",
+  "short_name": "Ripple",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

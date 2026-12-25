@@ -1,4 +1,6 @@
-# Daily for iPhone
+# Ripple for iPhone
+
+The app is shown as "Ripple"; the project, bundle ID and data keys keep the old name "daily" on purpose.
 
 A small SwiftUI app that shows the bundled web app in a WKWebView, offline. The web files stay the only
 source: `build.sh` copies them in, so rebuild after changing them.

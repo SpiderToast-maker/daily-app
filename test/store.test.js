@@ -24,9 +24,9 @@ test('saveState then loadState round-trips a session', () => {
   assert.deepEqual(loadState(st).sessions, s.sessions);
 });
 
-test('importBackup rejects a non-Daily file', () => {
-  assert.throws(() => importBackup('{"version":2}'), /Not a Daily backup/);
-  assert.throws(() => importBackup('nope'), /Not a Daily backup/);
+test('importBackup rejects a non-Ripple file', () => {
+  assert.throws(() => importBackup('{"version":2}'), /Not a Ripple backup/);
+  assert.throws(() => importBackup('nope'), /Not a Ripple backup/);
 });
 
 test('exportBackup/importBackup round-trip', () => {
